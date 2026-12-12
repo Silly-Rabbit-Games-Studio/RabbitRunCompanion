@@ -1,29 +1,29 @@
-# GW2Citadel
+# RabbitRunCompanion
 
 <p align="center">
-  <img src="assets/gw2citadel-logo.png" alt="GW2Citadel logo" width="320">
+  <img src="assets/rabbitrun-logo.png" alt="Rabbit Run Companion logo" width="320">
 </p>
 
-GW2Citadel is a lightweight Windows companion overlay for Guild Wars 2. It combines combat, healing, boons, navigation, maps, guides, and account tools in a compact interface designed to stay out of the game's way.
+Rabbit Run Companion is a lightweight Windows companion overlay for Guild Wars 2. It combines combat, healing, boons, navigation, maps, guides, and account tools in a compact interface designed to stay out of the game's way.
 
-GW2Citadel is an independent community project. It does not automate gameplay, control your character, or bypass Guild Wars 2 protections.
+Rabbit Run Companion is an independent community project. It does not automate gameplay, control your character, or bypass Guild Wars 2 protections.
 
-## Download GW2Citadel 0.2.9.6 for Windows
+## Download RabbitRunCompanion 0.2.9.6 for Windows
 
-**[Download GW2Citadel 0.2.9.6 for Windows x64](https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/v0.2.9.6/GW2Citadel-0.2.9.6-win-x64.zip)** · [Release notes](https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/tag/v0.2.9.6)
+**[Download RabbitRunCompanion 0.2.9.6 for Windows x64](https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/v0.2.9.6/RabbitRunCompanion-0.2.9.6-win-x64.zip)** · [Release notes](https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/tag/v0.2.9.6)
 
 Existing users need this ZIP once to enable automatic companion updates. The loose executable in the repository root is an older build.
 
-The built-in **Combat Meter** counts damage dealt and taken, critical hits, and self-healing from your visible English combat chat. It also shows observed DPS and your largest strike. Mumble Link supplies the fight timer. The meter works with arcDPS uninstalled. Automated tests cover sample combat messages. Accuracy during an actual fight still needs in-game verification. [Combat Meter setup](https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/blob/v0.2.9.6/docs/personal-meter.md).
+The built-in **Combat Meter** counts damage dealt and taken, critical hits, and self-healing from your visible English combat chat. It also shows observed DPS and your largest strike. Mumble Link supplies the fight timer. The meter works with arcDPS uninstalled. Automated tests cover sample combat messages. Accuracy during an actual fight still needs in-game verification. [Combat Meter setup](https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/blob/v0.2.9.6/docs/personal-meter.md).
 
-In WvW, **Zone** fits the active map. Calibrated terrain from the Guild Wars 2 Wiki covers Seared Borderlands. GW2 Elite Insights supplies artwork for classic WvW maps and Edge of the Mists. Where available, Citadel draws ArenaNet’s sector boundaries and objectives over the terrain. Choose **Follow a WvW team** to see objective owners and the borderland’s home-team name without an account API key. Citadel checks the selected match every 20 seconds and refreshes map metadata and objective locations every ten minutes. Rotations appear once ArenaNet publishes the data. [WvW map controls](https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/blob/v0.2.9.6/docs/wvw-map.md).
+In WvW, **Zone** fits the active map. Calibrated terrain from the Guild Wars 2 Wiki covers Seared Borderlands. GW2 Elite Insights supplies artwork for classic WvW maps and Edge of the Mists. Where available, Rabbit Run Companion draws ArenaNet’s sector boundaries and objectives over the terrain. Choose **Follow a WvW team** to see objective owners and the borderland’s home-team name without an account API key. Rabbit Run Companion checks the selected match every 20 seconds and refreshes map metadata and objective locations every ten minutes. Rotations appear once ArenaNet publishes the data. [WvW map controls](https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/blob/v0.2.9.6/docs/wvw-map.md).
 
 ### Legacy exit-crash fixer
 
 If Guild Wars 2 crashes while closing and `arcdps_lastcrash.log` identifies `arcdps_bridge.dll`, close the game and run:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\GW2Citadel-ExitCrash-Fixer.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\RabbitRunCompanion-ExitCrash-Fixer.ps1
 ```
 
 The fixer verifies the patched DLL with SHA-256 and creates a timestamped backup before installation. To undo it, add `-Restore` to the command. The patch is for `arcdps_bridge` v1.0.4 and does not change the bridge protocol.
@@ -59,15 +59,15 @@ Statistics opens on the **COMBAT METER** tab. The **MORE** menu includes the fol
 ## Installation
 
 1. Install the Microsoft .NET 9 Desktop Runtime for Windows x64. Enable Windows English text recognition to use the Combat Meter.
-2. Close older copies of Citadel, extract the entire ZIP into a writable folder, and run `GW2Citadel.exe` from that folder. Check that the overlay shows **0.2.9.6**.
-3. In Guild Wars 2, open a dedicated English combat chat tab and enable incoming and outgoing damage and healing. Open **MORE → COMBAT METER → Choose chat area** in Citadel, then drag around several complete message lines in the game. Confirm the selection and return to the game.
-4. Strike a target or heal yourself below full health. The first recognized new hit or self-heal displays immediately. Later totals refresh every 30 seconds and when you switch back to Citadel. Lines that scroll away too quickly or are hard to read can be missed.
+2. Close older copies of Rabbit Run Companion, extract the entire ZIP into a writable folder, and run `RabbitRunCompanion.exe` from that folder. Check that the overlay shows **0.2.9.6**.
+3. In Guild Wars 2, open a dedicated English combat chat tab and enable incoming and outgoing damage and healing. Open **MORE → COMBAT METER → Choose chat area** in Rabbit Run Companion, then drag around several complete message lines in the game. Confirm the selection and return to the game.
+4. Strike a target or heal yourself below full health. The first recognized new hit or self-heal displays immediately. Later totals refresh every 30 seconds and when you switch back to Rabbit Run Companion. Lines that scroll away too quickly or are hard to read can be missed.
 
 ### Future app updates
 
-Citadel checks the studio's latest Windows release at startup and every ten minutes while the companion is open. **MORE → APP UPDATES → Check now** runs a check immediately. Citadel downloads a newer ZIP in the background and verifies its size and SHA-256 against GitHub's release metadata.
+Rabbit Run Companion checks the studio's latest Windows release at startup and every ten minutes while the companion is open. **MORE → APP UPDATES → Check now** runs a check immediately. Rabbit Run Companion downloads a newer ZIP in the background and verifies its size and SHA-256 against GitHub's release metadata.
 
-When the update is ready, choose **Restart to update**. Guild Wars 2 can stay open. After the update, launch **GW2Citadel** from the Windows Start menu to open the updated copy. Opening an older extracted executable starts that version.
+When the update is ready, choose **Restart to update**. Guild Wars 2 can stay open. After the update, launch **RabbitRunCompanion** from the Windows Start menu to open the updated copy. Opening an older extracted executable starts that version.
 
 ## Optional add-ons
 
@@ -80,7 +80,7 @@ Install optional providers manually from their official projects:
 - [axibridge](https://github.com/darkharasho/axibridge)
 - [GW2-SCT](https://github.com/jake-greygoose/GW2-SCT)
 
-GW2Citadel can display information supplied by compatible providers, but it cannot create data that a provider does not expose.
+Rabbit Run Companion can display information supplied by compatible providers, but it cannot create data that a provider does not expose.
 
 ## Community resources
 
@@ -95,7 +95,7 @@ GW2Citadel can display information supplied by compatible providers, but it cann
 - [That Shaman World Map](https://thatshaman.com/tools/worldmap/)
 - [GW2 Elite Insights Parser](https://github.com/baaron4/GW2-Elite-Insights-Parser)
 
-These independent resources are owned by their respective creators and are not affiliated with GW2Citadel.
+These independent resources are owned by their respective creators and are not affiliated with RabbitRunCompanion.
 
 ## Guild Wars 2 API
 
@@ -109,7 +109,7 @@ Never publish an API key or Discord webhook URL.
 
 - Make sure Guild Wars 2 is running.
 - Match the administrator permission level of both programs.
-- Restart GW2Citadel after reaching character selection.
+- Restart Rabbit Run Companion after reaching character selection.
 
 ### Mumble Link is unavailable
 
@@ -119,41 +119,41 @@ Never publish an API key or Discord webhook URL.
 
 ### The Combat Meter is empty
 
-Choose the combat chat area, keep the game in focus, and generate a new hit or self-heal after the reader starts. The first screen of chat establishes a baseline. Use **Start reading** to resume a saved area. The [Combat Meter guide](https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/blob/v0.2.9.6/docs/personal-meter.md) explains the controls and how observed DPS is calculated.
+Choose the combat chat area, keep the game in focus, and generate a new hit or self-heal after the reader starts. The first screen of chat establishes a baseline. Use **Start reading** to resume a saved area. The [Combat Meter guide](https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/blob/v0.2.9.6/docs/personal-meter.md) explains the controls and how observed DPS is calculated.
 
 The **ARC DAMAGE** and other optional squad views require a compatible provider. Check the provider log if those views stay empty.
 
 ## Safety
 
-GW2Citadel does not automate combat or movement, send gameplay input, modify Guild Wars 2, read undocumented game memory, alter network traffic, or bypass game protections.
+Rabbit Run Companion does not automate combat or movement, send gameplay input, modify Guild Wars 2, read undocumented game memory, alter network traffic, or bypass game protections.
 
 Players remain responsible for following the [Guild Wars 2 User Agreement](https://www.guildwars2.com/en/legal/guild-wars-2-user-agreement/) and ArenaNet policies.
 
 ## Development
 
-GW2Citadel is built for Windows using .NET 9 and WPF.
+Rabbit Run Companion is built for Windows using .NET 9 and WPF.
 
 ```powershell
-dotnet build .\src\GW2Citadel\GW2Citadel.csproj
-dotnet run --project .\src\GW2Citadel\GW2Citadel.csproj
+dotnet build .\src\RabbitRunCompanion\RabbitRunCompanion.csproj
+dotnet run --project .\src\RabbitRunCompanion\RabbitRunCompanion.csproj
 ```
 
-Source for this release is available at the [v0.2.9.6 tag](https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/tree/v0.2.9.6).
+Source for this release is available at the [v0.2.9.6 tag](https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/tree/v0.2.9.6).
 
-Local settings are stored at `%LOCALAPPDATA%\GW2Citadel\settings.json`.
+Local settings are stored at `%LOCALAPPDATA%\RabbitRunCompanion\settings.json`.
 
 ## Reporting problems
 
-Use the repository's [Issues page](https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/issues). Include the GW2Citadel version, Windows version, game mode, installed providers, reproduction steps, and a screenshot with API keys and webhook URLs hidden.
+Use the repository's [Issues page](https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/issues). Include the Rabbit Run Companion version, Windows version, game mode, installed providers, reproduction steps, and a screenshot with API keys and webhook URLs hidden.
 
 ## Credits and licenses
 
-GW2Citadel is not affiliated with or endorsed by ArenaNet or NCSOFT. Guild Wars 2 and related names and artwork belong to their respective owners. Third-party components remain subject to their original licenses; see `THIRD_PARTY_NOTICES.md`.
+Rabbit Run Companion is not affiliated with or endorsed by ArenaNet or NCSOFT. Guild Wars 2 and related names and artwork belong to their respective owners. Third-party components remain subject to their original licenses; see `THIRD_PARTY_NOTICES.md`.
 
 
 Credits and licenses
 
-GW2Citadel is an independent community project and is not affiliated with or endorsed by ArenaNet or NCSOFT.
+Rabbit Run Companion is an independent community project and is not affiliated with or endorsed by ArenaNet or NCSOFT.
 
 Guild Wars 2, ArenaNet, and their associated names and artwork are trademarks or registered trademarks of their respective owners.
 

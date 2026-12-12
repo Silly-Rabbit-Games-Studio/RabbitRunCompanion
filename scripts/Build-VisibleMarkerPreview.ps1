@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$projectPath = Join-Path $repoRoot 'src\GW2Citadel\GW2Citadel.csproj'
+$projectPath = Join-Path $repoRoot 'src\RabbitRunCompanion\RabbitRunCompanion.csproj'
 if ([string]::IsNullOrWhiteSpace($Version)) {
     [xml]$project = Get-Content -LiteralPath $projectPath -Raw
     $Version = [string]($project.Project.PropertyGroup.Version | Select-Object -First 1)
@@ -18,15 +18,15 @@ $artifactRoot = Join-Path $repoRoot 'artifacts'
 $previewRoot = Join-Path $artifactRoot 'preview'
 $publishParent = Join-Path $artifactRoot 'publish'
 $publishRoot = Join-Path $publishParent $Version
-$packageRoot = Join-Path $previewRoot "GW2Citadel-Visible-Marker-Mirror-v$Version"
-$zipName = "GW2Citadel-Visible-Marker-Mirror-v$Version-win-x64.zip"
+$packageRoot = Join-Path $previewRoot "RabbitRunCompanion-Visible-Marker-Mirror-v$Version"
+$zipName = "RabbitRunCompanion-Visible-Marker-Mirror-v$Version-win-x64.zip"
 $zipPath = Join-Path $previewRoot $zipName
 $manifestDirectory = Join-Path $artifactRoot 'manifests'
-$manifestPath = Join-Path $manifestDirectory 'GW2Citadel-visible-marker-preview.json'
+$manifestPath = Join-Path $manifestDirectory 'RabbitRunCompanion-visible-marker-preview.json'
 $signaturePath = "$manifestPath.sig"
 $publicKeyPath = Join-Path $repoRoot 'trust\visible-marker-preview-signing-public.cer'
 $publicKeySha256 = '54A83EC0A3614FCCE02029AFE0CC58ECA85BD85392E70B92D31DA35143462638'
-$signingKeyName = 'GW2Citadel-VisibleMarker-Preview-P256'
+$signingKeyName = 'RabbitRunCompanion-VisibleMarker-Preview-P256'
 
 function Assert-PreviewCleanupPath {
     param(
@@ -77,12 +77,12 @@ function Assert-PreviewBinaryVersion {
     # SignaturePath, and PublicKeyPath. Import it inside this function scope so
     # those parameters cannot overwrite the package builder's path variables.
     . $RepairScriptPath -LibraryMode
-    Assert-GW2CitadelBinaryInformationalVersion -AssemblyPath $AssemblyPath -ExpectedVersion $ExpectedVersion | Out-Null
+    Assert-RabbitRunCompanionBinaryInformationalVersion -AssemblyPath $AssemblyPath -ExpectedVersion $ExpectedVersion | Out-Null
 }
 
 $cleanupTargets = @(
     [pscustomobject]@{ Path = $publishRoot; Parent = $publishParent; Leaf = $Version },
-    [pscustomobject]@{ Path = $packageRoot; Parent = $previewRoot; Leaf = "GW2Citadel-Visible-Marker-Mirror-v$Version" }
+    [pscustomobject]@{ Path = $packageRoot; Parent = $previewRoot; Leaf = "RabbitRunCompanion-Visible-Marker-Mirror-v$Version" }
 )
 foreach ($target in $cleanupTargets) {
     $resolved = Assert-PreviewCleanupPath -Path ([string]$target.Path) -ExpectedParent ([string]$target.Parent) -ExpectedLeaf ([string]$target.Leaf)
@@ -100,16 +100,16 @@ if (-not [System.Security.Cryptography.CngKey]::Exists($signingKeyName, [System.
 New-Item -ItemType Directory -Path $publishRoot, $packageRoot, $manifestDirectory -Force | Out-Null
 & dotnet publish $projectPath -c Release -r win-x64 --self-contained false -o $publishRoot --nologo "/p:Version=$Version" "/p:InformationalVersion=$Version"
 if ($LASTEXITCODE -ne 0) { throw "Release publish failed with exit code $LASTEXITCODE." }
-$repairScriptPath = Join-Path $repoRoot 'GW2Citadel-Self-Repair.ps1'
-Assert-PreviewBinaryVersion -RepairScriptPath $repairScriptPath -AssemblyPath (Join-Path $publishRoot 'GW2Citadel.dll') -ExpectedVersion $Version
+$repairScriptPath = Join-Path $repoRoot 'RabbitRunCompanion-Self-Repair.ps1'
+Assert-PreviewBinaryVersion -RepairScriptPath $repairScriptPath -AssemblyPath (Join-Path $publishRoot 'RabbitRunCompanion.dll') -ExpectedVersion $Version
 
 $publishFiles = @(
-    'GW2Citadel.exe',
-    'GW2Citadel.dll',
-    'GW2Citadel.Ocr.dll',
-    'GW2Citadel.Protocol.dll',
-    'GW2Citadel.deps.json',
-    'GW2Citadel.runtimeconfig.json',
+    'RabbitRunCompanion.exe',
+    'RabbitRunCompanion.dll',
+    'RabbitRunCompanion.Ocr.dll',
+    'RabbitRunCompanion.Protocol.dll',
+    'RabbitRunCompanion.deps.json',
+    'RabbitRunCompanion.runtimeconfig.json',
     'Microsoft.Web.WebView2.Core.dll',
     'Microsoft.Web.WebView2.Wpf.dll'
 )
@@ -118,9 +118,9 @@ foreach ($name in $publishFiles) {
     if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Published file is missing: $name" }
     Copy-Item -LiteralPath $source -Destination (Join-Path $packageRoot $name)
 }
-Assert-PreviewBinaryVersion -RepairScriptPath $repairScriptPath -AssemblyPath (Join-Path $packageRoot 'GW2Citadel.dll') -ExpectedVersion $Version
+Assert-PreviewBinaryVersion -RepairScriptPath $repairScriptPath -AssemblyPath (Join-Path $packageRoot 'RabbitRunCompanion.dll') -ExpectedVersion $Version
 
-foreach ($name in @('GW2Citadel-Self-Repair.ps1', 'GW2Citadel-ExitCrash-Fixer.ps1', 'README.md', 'SECURITY.txt', 'LICENSE', 'THIRD_PARTY_NOTICES.md')) {
+foreach ($name in @('RabbitRunCompanion-Self-Repair.ps1', 'RabbitRunCompanion-ExitCrash-Fixer.ps1', 'README.md', 'SECURITY.txt', 'LICENSE', 'THIRD_PARTY_NOTICES.md')) {
     Copy-Item -LiteralPath (Join-Path $repoRoot $name) -Destination (Join-Path $packageRoot $name)
 }
 $packageTrust = Join-Path $packageRoot 'trust'
@@ -164,10 +164,10 @@ $manifest = [ordered]@{
     signature = [ordered]@{
         algorithm = 'ECDSA_P256_SHA256'
         publicKeySha256 = $publicKeySha256
-        detachedSignature = 'GW2Citadel-visible-marker-preview.json.sig'
+        detachedSignature = 'RabbitRunCompanion-visible-marker-preview.json.sig'
     }
-    repositoryOrigin = 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel'
-    updateFeedUrl = 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/latest/download/GW2Citadel-visible-marker-preview.json'
+    repositoryOrigin = 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion'
+    updateFeedUrl = 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/latest/download/RabbitRunCompanion-visible-marker-preview.json'
     installedVersion = $Version
     channel = 'preview'
     published = $false
@@ -178,7 +178,7 @@ $manifest = [ordered]@{
     }
     release = [ordered]@{
         version = $Version
-        downloadUrl = "https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/v$Version/$zipName"
+        downloadUrl = "https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/v$Version/$zipName"
         artifacts = @(
             [ordered]@{
                 name = $zipName
@@ -196,7 +196,7 @@ $manifest = [ordered]@{
             compatibilityStatus = 'Compatibility Pending'
         }
         bridge = [ordered]@{
-            version = '1.0.4-gw2citadel-shutdown-fix'
+            version = '1.0.4-rabbitrun-shutdown-fix'
             sha256 = 'FEEF82565BCA5F0ED72B3CB7C997C9D3BF70F8522E1BA4A6450A9E3B55BC2BA4'
         }
         healing = [ordered]@{ compatibilityStatus = 'Compatibility Pending' }

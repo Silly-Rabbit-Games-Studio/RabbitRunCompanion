@@ -15,28 +15,28 @@ if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
 }
 
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$project = Join-Path $repo 'src\GW2Citadel\GW2Citadel.csproj'
+$project = Join-Path $repo 'src\RabbitRunCompanion\RabbitRunCompanion.csproj'
 $versionNodes = ([xml](Get-Content -LiteralPath $project -Raw)).SelectNodes('/Project/PropertyGroup/Version')
-if ($versionNodes.Count -ne 1) { throw 'Expected one Version property in GW2Citadel.csproj.' }
+if ($versionNodes.Count -ne 1) { throw 'Expected one Version property in RabbitRunCompanion.csproj.' }
 $versionText = $versionNodes[0].InnerText.Trim()
 $version = [version]$versionText
 if ($version.Revision -lt 0 -or $version.ToString() -cne $versionText) {
-    throw 'GW2Citadel requires a four-part numeric version, for example 0.2.9.6.'
+    throw 'RabbitRunCompanion requires a four-part numeric version, for example 0.2.9.6.'
 }
 if ($ExpectedVersion -and $ExpectedVersion -cne $versionText -and $ExpectedVersion -cne "v$versionText") {
-    throw "The requested version $ExpectedVersion does not match $versionText in GW2Citadel.csproj."
+    throw "The requested version $ExpectedVersion does not match $versionText in RabbitRunCompanion.csproj."
 }
 
 $destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
 [IO.Directory]::CreateDirectory($destination) | Out-Null
-$archiveName = "GW2Citadel-$versionText-win-x64.zip"
+$archiveName = "RabbitRunCompanion-$versionText-win-x64.zip"
 $archivePath = Join-Path $destination $archiveName
 if (Test-Path -LiteralPath $archivePath) { throw "Release archive already exists: $archivePath" }
 
 # Keep the portable install inventory aligned with StudioUpdateStage.
 $publishFiles = @(
-    'GW2Citadel.exe', 'GW2Citadel.dll', 'GW2Citadel.Protocol.dll', 'GW2Citadel.Ocr.dll',
-    'GW2Citadel.deps.json', 'GW2Citadel.runtimeconfig.json', 'GW2Citadel-Self-Repair.ps1',
+    'RabbitRunCompanion.exe', 'RabbitRunCompanion.dll', 'RabbitRunCompanion.Protocol.dll', 'RabbitRunCompanion.Ocr.dll',
+    'RabbitRunCompanion.deps.json', 'RabbitRunCompanion.runtimeconfig.json', 'RabbitRunCompanion-Self-Repair.ps1',
     'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll', 'trust/patcher2-signing-public.cer'
 )
 $documentFiles = @('README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'docs/personal-meter.md', 'docs/wvw-map.md')
@@ -53,7 +53,7 @@ function Assert-Amd64Image([string]$Path) {
     } finally { $reader.Dispose() }
 }
 
-$jobName = 'GW2Citadel-release-' + [Guid]::NewGuid().ToString('N')
+$jobName = 'RabbitRunCompanion-release-' + [Guid]::NewGuid().ToString('N')
 $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
 $buildDir = Join-Path $tempRoot $jobName
 $publish = Join-Path $buildDir 'publish'
@@ -81,12 +81,12 @@ try {
         }
     }
 
-    foreach ($name in 'GW2Citadel.exe', 'GW2Citadel.Ocr.dll') { Assert-Amd64Image $sources[$name] }
-    foreach ($name in 'GW2Citadel.exe', 'GW2Citadel.dll') {
+    foreach ($name in 'RabbitRunCompanion.exe', 'RabbitRunCompanion.Ocr.dll') { Assert-Amd64Image $sources[$name] }
+    foreach ($name in 'RabbitRunCompanion.exe', 'RabbitRunCompanion.dll') {
         $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($sources[$name])
         $number = [version]::new($info.FileMajorPart, $info.FileMinorPart, $info.FileBuildPart, $info.FilePrivatePart)
-        if ($number -ne $version -or $info.ProductName -cne 'GW2Citadel') {
-            throw "$name does not identify as GW2Citadel $versionText."
+        if ($number -ne $version -or $info.ProductName -cne 'RabbitRunCompanion') {
+            throw "$name does not identify as RabbitRunCompanion $versionText."
         }
     }
     $certificate = Get-FileHash -LiteralPath $sources['trust/patcher2-signing-public.cer'] -Algorithm SHA256

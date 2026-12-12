@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 $builderPath = Join-Path $repoRoot 'scripts\Build-Patcher2Preview.ps1'
 
-if (-not [Security.Cryptography.CngKey]::Exists('GW2Citadel-VisibleMarker-Preview-P256', [Security.Cryptography.CngProvider]::MicrosoftSoftwareKeyStorageProvider)) {
+if (-not [Security.Cryptography.CngKey]::Exists('RabbitRunCompanion-VisibleMarker-Preview-P256', [Security.Cryptography.CngProvider]::MicrosoftSoftwareKeyStorageProvider)) {
     Describe 'Patcher 2 preview package' {
         It 'needs the private preview signing key, which only exists on the original build PC' -Skip { }
     }
@@ -49,13 +49,13 @@ Describe 'Patcher 2 preview package' {
         } | Sort-Object)
         $expected = @(
             'docs\testing\patcher2-owned-extension-checklist.md',
-            'GW2Citadel.deps.json',
-            'GW2Citadel.dll',
-            'GW2Citadel.exe',
-            'GW2Citadel.Ocr.dll',
-            'GW2Citadel.Protocol.dll',
-            'GW2Citadel.runtimeconfig.json',
-            'GW2Citadel-Self-Repair.ps1',
+            'RabbitRunCompanion.deps.json',
+            'RabbitRunCompanion.dll',
+            'RabbitRunCompanion.exe',
+            'RabbitRunCompanion.Ocr.dll',
+            'RabbitRunCompanion.Protocol.dll',
+            'RabbitRunCompanion.runtimeconfig.json',
+            'RabbitRunCompanion-Self-Repair.ps1',
             'LICENSE',
             'Microsoft.Web.WebView2.Core.dll',
             'Microsoft.Web.WebView2.Wpf.dll',
@@ -65,7 +65,7 @@ Describe 'Patcher 2 preview package' {
             'SHA256.txt',
             'THIRD_PARTY_NOTICES.md',
             'trust\patcher2-signing-public.cer',
-            'arcdps_gw2citadel.dll'
+            'arcdps_rabbitrun.dll'
         ) | Sort-Object
 
         $files.Count | Should Be $expected.Count
@@ -76,7 +76,7 @@ Describe 'Patcher 2 preview package' {
 
     It 'contains the owned extension and no borrowed provider DLLs' {
         $files = @(Get-ChildItem -LiteralPath $script:extractedRoot -Recurse -File | ForEach-Object Name)
-        ($files -ccontains 'arcdps_gw2citadel.dll') | Should Be $true
+        ($files -ccontains 'arcdps_rabbitrun.dll') | Should Be $true
         ($files -ccontains 'd3d11.dll') | Should Be $false
         ($files -ccontains 'arcdps_bridge.dll') | Should Be $false
         ($files -ccontains 'arcdps_healing_stats.dll') | Should Be $false
@@ -106,19 +106,19 @@ Describe 'Patcher 2 preview package' {
         $ownedManifestPath = [string]$script:buildResult.ManifestPath
         $ownedSignaturePath = [string]$script:buildResult.SignaturePath
         $ownedPublicKeyPath = Join-Path $script:extractedRoot 'trust\patcher2-signing-public.cer'
-        $repairScript = Join-Path $script:extractedRoot 'GW2Citadel-Self-Repair.ps1'
+        $repairScript = Join-Path $script:extractedRoot 'RabbitRunCompanion-Self-Repair.ps1'
         . $repairScript -LibraryMode
 
-        $manifest = Get-GW2CitadelVerifiedPatcher2Manifest -ManifestPath $ownedManifestPath -SignaturePath $ownedSignaturePath -PublicKeyPath $ownedPublicKeyPath
+        $manifest = Get-RabbitRunCompanionVerifiedPatcher2Manifest -ManifestPath $ownedManifestPath -SignaturePath $ownedSignaturePath -PublicKeyPath $ownedPublicKeyPath
         $manifest.published | Should Be $false
         $manifest.dataClassification | Should Match '^non-production'
         $manifest.compatibilityData | Should Match 'synthetic'
-        @($manifest.ownedAssets.name) | Should Be @('GW2Citadel.exe', 'arcdps_gw2citadel.dll')
+        @($manifest.ownedAssets.name) | Should Be @('RabbitRunCompanion.exe', 'arcdps_rabbitrun.dll')
         @($manifest.ownedAssets | Where-Object name -ceq 'd3d11.dll').Count | Should Be 0
         @($manifest.optionalLegacyProviders).Count | Should Be 1
         $manifest.optionalLegacyProviders[0].name | Should Be 'arcdps_healing_stats.dll'
         $manifest.optionalLegacyProviders[0].required | Should Be $false
-        $manifest.optionalLegacyProviders[0].ownedByGW2Citadel | Should Be $false
+        $manifest.optionalLegacyProviders[0].ownedByRabbitRunCompanion | Should Be $false
         $manifest.optionalLegacyProviders[0].migrationAction | Should Be 'preserve'
         $manifest.optionalLegacyProviders[0].liveReception | Should Be 'not provided by owned extension'
 

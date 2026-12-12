@@ -1,21 +1,21 @@
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
-$repairScript = Join-Path $repoRoot 'GW2Citadel-Self-Repair.ps1'
+$repairScript = Join-Path $repoRoot 'RabbitRunCompanion-Self-Repair.ps1'
 $knownBridgeHash = 'FEEF82565BCA5F0ED72B3CB7C997C9D3BF70F8522E1BA4A6450A9E3B55BC2BA4'
 $knownBridgePayload = Join-Path $repoRoot 'patches\arcdps-bridge-v1.0.4-shutdown-fix\arcdps_bridge.dll'
 $publicSigningKeyPath = Join-Path $repoRoot 'trust\visible-marker-preview-signing-public.cer'
 
 . $repairScript -LibraryMode
-$previewManifestPath = Join-Path $repoRoot 'artifacts\manifests\GW2Citadel-visible-marker-preview.json'
-$patcher2ManifestPath = Join-Path $repoRoot 'artifacts\manifests\GW2Citadel-patcher2-preview.json'
+$previewManifestPath = Join-Path $repoRoot 'artifacts\manifests\RabbitRunCompanion-visible-marker-preview.json'
+$patcher2ManifestPath = Join-Path $repoRoot 'artifacts\manifests\RabbitRunCompanion-patcher2-preview.json'
 $currentPreviewVersion = (Get-Content -LiteralPath $previewManifestPath -Raw | ConvertFrom-Json).installedVersion
 
 # The checked-in signed preview manifests still name the original owner
 # (gameforgecollective) and their preview ZIPs were never committed. Re-signing
 # them needs the private preview key, so tests that run the real signed feed
 # are skipped until the manifests are re-signed for the studio repository.
-$LegacySignedPreviewUnavailable = ((Get-Content -LiteralPath $previewManifestPath -Raw | ConvertFrom-Json).repositoryOrigin -cne 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel')
+$LegacySignedPreviewUnavailable = ((Get-Content -LiteralPath $previewManifestPath -Raw | ConvertFrom-Json).repositoryOrigin -cne 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion')
 
 function New-TestStudioManifest {
     param([Parameter(Mandatory = $true)][string]$Path)
@@ -23,7 +23,7 @@ function New-TestStudioManifest {
     # Policy tests use independent in-memory objects. The original signed bytes
     # are retained for testing the pinned key and rejection of the former owner.
     $oldOrigin = 'https://github.com/gameforgecollective/GW2Citadel'
-    $studioOrigin = 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel'
+    $studioOrigin = 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion'
     $text = Get-Content -LiteralPath $Path -Raw
     return ($text.Replace($oldOrigin, $studioOrigin) | ConvertFrom-Json)
 }
@@ -34,7 +34,7 @@ function Copy-TestSignedCheckoutManifest {
     $copy = Join-Path $DestinationRoot ([IO.Path]::GetFileName($Path))
     Copy-Item -LiteralPath $Path -Destination $copy
     Copy-Item -LiteralPath "$Path.sig" -Destination "$copy.sig"
-    if (-not (Test-GW2CitadelManifestSignature $copy "$copy.sig" $publicSigningKeyPath)) {
+    if (-not (Test-RabbitRunCompanionManifestSignature $copy "$copy.sig" $publicSigningKeyPath)) {
         # The historical Windows build signed UTF-8 with BOM and CRLF. Git
         # stores its text blobs with LF. Reproduce that checkout in TestDrive.
         $source = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
@@ -45,7 +45,7 @@ function Copy-TestSignedCheckoutManifest {
         $text = [IO.File]::ReadAllText($Path, $utf8Bom)
         [IO.File]::WriteAllText($copy, $text.Replace("`r`n", "`n").Replace("`n", "`r`n"), $utf8Bom)
     }
-    Assert-GW2CitadelManifestSignature $copy "$copy.sig" $publicSigningKeyPath
+    Assert-RabbitRunCompanionManifestSignature $copy "$copy.sig" $publicSigningKeyPath
     return $copy
 }
 
@@ -53,19 +53,19 @@ Describe 'Studio package manifest fixtures' -Tag PublisherPolicy {
     It 'accepts both studio manifest formats with canonical download and feed URLs' {
         $release = New-TestStudioManifest -Path $previewManifestPath
         $assets = New-TestStudioManifest -Path $patcher2ManifestPath
-        (Test-GW2CitadelManifest -Manifest $release) | Should Be $true
-        (Test-GW2CitadelPatcher2Manifest -Manifest $assets) | Should Be $true
+        (Test-RabbitRunCompanionManifest -Manifest $release) | Should Be $true
+        (Test-RabbitRunCompanionPatcher2Manifest -Manifest $assets) | Should Be $true
     }
 
     It 'verifies the original signature and independently checks its signed publisher' {
         foreach ($path in @($previewManifestPath, $patcher2ManifestPath)) {
             $copy = Copy-TestSignedCheckoutManifest -Path $path -DestinationRoot $TestDrive
             $original = Get-Content -LiteralPath $copy -Raw | ConvertFrom-Json
-            $currentPublisher = $original.repositoryOrigin -ceq 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel'
+            $currentPublisher = $original.repositoryOrigin -ceq 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion'
             if ($original.manifestVersion -eq 1) {
-                (Test-GW2CitadelManifest -Manifest $original) | Should Be $currentPublisher
+                (Test-RabbitRunCompanionManifest -Manifest $original) | Should Be $currentPublisher
             } else {
-                (Test-GW2CitadelPatcher2Manifest -Manifest $original) | Should Be $currentPublisher
+                (Test-RabbitRunCompanionPatcher2Manifest -Manifest $original) | Should Be $currentPublisher
             }
         }
     }
@@ -82,7 +82,7 @@ function New-CompleteCompatibilitySet {
             [pscustomobject]@{ name = 'healing'; sha256 = ('B' * 64) }
             [pscustomobject]@{ name = 'boon'; sha256 = ('C' * 64) }
             [pscustomobject]@{ name = 'extras'; sha256 = ('D' * 64) }
-            [pscustomobject]@{ name = 'citadelClient'; sha256 = ('E' * 64) }
+            [pscustomobject]@{ name = 'companionClient'; sha256 = ('E' * 64) }
             [pscustomobject]@{ name = 'recognitionData'; sha256 = ('F' * 64) }
             [pscustomobject]@{ name = 'cacheSchema'; sha256 = ('0' * 64) }
         )
@@ -141,7 +141,7 @@ function Write-TestSignedMigrationManifest {
         [Parameter(Mandatory = $true)][string]$Path
     )
 
-    $keyName = 'GW2Citadel-VisibleMarker-Preview-P256'
+    $keyName = 'RabbitRunCompanion-VisibleMarker-Preview-P256'
     $provider = [Security.Cryptography.CngProvider]::MicrosoftSoftwareKeyStorageProvider
     if (-not [Security.Cryptography.CngKey]::Exists($keyName, $provider)) {
         Set-TestInconclusive "Needs the private preview signing key ($keyName), which only exists on the original build PC."
@@ -198,8 +198,8 @@ function Write-TestVerifiedOwnedParentManifest {
     $path = Join-Path $root 'manifest.json'
     $manifest = New-TestStudioManifest -Path $patcher2ManifestPath
     $manifest.published = $true
-    $client = @($manifest.ownedAssets | Where-Object { $_.name -ceq 'GW2Citadel.exe' }) | Select-Object -First 1
-    $extension = @($manifest.ownedAssets | Where-Object { $_.name -ceq 'arcdps_gw2citadel.dll' }) | Select-Object -First 1
+    $client = @($manifest.ownedAssets | Where-Object { $_.name -ceq 'RabbitRunCompanion.exe' }) | Select-Object -First 1
+    $extension = @($manifest.ownedAssets | Where-Object { $_.name -ceq 'arcdps_rabbitrun.dll' }) | Select-Object -First 1
     $client.sha256 = (Get-FileHash -LiteralPath $ParentPath -Algorithm SHA256).Hash
     $client.size = (Get-Item -LiteralPath $ParentPath).Length
     $client.compatibleGw2Build.minimum = 170001
@@ -217,7 +217,7 @@ function Write-TestVerifiedOwnedParentManifest {
 
 Describe 'Official arcDPS one-time helper consent boundary' -Tag UpdateConsent {
     BeforeEach {
-        Mock Assert-GW2CitadelPendingAuthorization { return $null }
+        Mock Assert-RabbitRunCompanionPendingAuthorization { return $null }
         $script:consentUpdater = Join-Path $TestDrive ('consent-' + [guid]::NewGuid().ToString('N'))
         $script:consentInstall = Join-Path $script:consentUpdater 'install'
         $script:consentData = Join-Path $script:consentUpdater 'data'
@@ -240,7 +240,7 @@ Describe 'Official arcDPS one-time helper consent boundary' -Tag UpdateConsent {
     }
 
     It 'refuses direct helper invocation for official arcDPS without a proof' {
-        { Install-GW2CitadelPendingUpdate -PendingPlanPath $script:consentPlan -CurrentVersion '0.2.0-preview.4' -InstallRoot $script:consentInstall -DataRoot $script:consentData -RunningProcessNames @() } | Should Throw
+        { Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $script:consentPlan -CurrentVersion '0.2.0-preview.4' -InstallRoot $script:consentInstall -DataRoot $script:consentData -RunningProcessNames @() } | Should Throw
         (Test-Path -LiteralPath $script:consentTarget) | Should Be $false
     }
 
@@ -278,10 +278,10 @@ Describe 'Official arcDPS one-time helper consent boundary' -Tag UpdateConsent {
         (Test-Path -LiteralPath $script:consentTarget) | Should Be $false
     }
 
-    It 'rejects a real helper whose operating-system parent is not GW2Citadel.exe' {
+    It 'rejects a real helper whose operating-system parent is not RabbitRunCompanion.exe' {
         $stdout = Join-Path $script:consentUpdater 'wrong-parent.stdout.txt'
         $stderr = Join-Path $script:consentUpdater 'wrong-parent.stderr.txt'
-        $pipeName = "GW2Citadel.UpdateConsent.$PID.$('A' * 48)"
+        $pipeName = "RabbitRunCompanion.UpdateConsent.$PID.$('A' * 48)"
         $process = Start-Process -FilePath 'powershell.exe' -ArgumentList @(
             '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $repairScript,
             '-InstallPendingUpdate', '-PendingPlanPath', $script:consentPlan,
@@ -291,7 +291,7 @@ Describe 'Official arcDPS one-time helper consent boundary' -Tag UpdateConsent {
         $output = (Get-Content -LiteralPath $stdout -Raw -ErrorAction SilentlyContinue) + (Get-Content -LiteralPath $stderr -Raw -ErrorAction SilentlyContinue)
 
         $process.ExitCode | Should Not Be 0
-        ($output | Out-String) | Should Match 'not the installed GW2Citadel executable'
+        ($output | Out-String) | Should Match 'not the installed RabbitRunCompanion executable'
         (Test-Path -LiteralPath $script:consentTarget) | Should Be $false
     }
 
@@ -299,42 +299,42 @@ Describe 'Official arcDPS one-time helper consent boundary' -Tag UpdateConsent {
         $nonce = '9' * 64
         $planSha256 = (Get-FileHash -LiteralPath $script:consentPlan -Algorithm SHA256).Hash
 
-        Add-GW2CitadelSpentArcDpsAuthorization -UpdaterRoot $script:consentUpdater -PlanSha256 $planSha256 -Nonce $nonce
+        Add-RabbitRunCompanionSpentArcDpsAuthorization -UpdaterRoot $script:consentUpdater -PlanSha256 $planSha256 -Nonce $nonce
         $ledger = Get-Content -LiteralPath (Join-Path $script:consentUpdater 'official-arcdps-spent.json') -Raw | ConvertFrom-Json
         @($ledger.entries | Where-Object { $_.nonce -ceq $nonce }).Count | Should Be 1
 
-        { Add-GW2CitadelSpentArcDpsAuthorization -UpdaterRoot $script:consentUpdater -PlanSha256 $planSha256 -Nonce $nonce } | Should Throw
+        { Add-RabbitRunCompanionSpentArcDpsAuthorization -UpdaterRoot $script:consentUpdater -PlanSha256 $planSha256 -Nonce $nonce } | Should Throw
     }
 
     It 'does not expose a scriptblock authorization bypass to library callers' {
         $forged = { param($planSha256) [pscustomobject]@{ PlanSha256 = $planSha256; Nonce = ('7' * 64) } }
 
-        { Install-GW2CitadelPendingUpdate -PendingPlanPath $script:consentPlan -CurrentVersion '0.2.0-preview.4' -InstallRoot $script:consentInstall -DataRoot $script:consentData -RunningProcessNames @() -LiveAuthorizationAction $forged } | Should Throw
+        { Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $script:consentPlan -CurrentVersion '0.2.0-preview.4' -InstallRoot $script:consentInstall -DataRoot $script:consentData -RunningProcessNames @() -LiveAuthorizationAction $forged } | Should Throw
         (Test-Path -LiteralPath (Join-Path $script:consentUpdater 'official-arcdps-spent.json')) | Should Be $false
     }
 
     It 'rejects a wrong operating-system parent even with a signed owned manifest' {
-        $parentPath = Join-Path $script:consentInstall 'GW2Citadel.exe'
+        $parentPath = Join-Path $script:consentInstall 'RabbitRunCompanion.exe'
         Set-Content -LiteralPath $parentPath -Value 'verified parent bytes'
         Write-TestVerifiedOwnedParentManifest -UpdaterRoot $script:consentUpdater -ParentPath $parentPath
         Mock Get-CimInstance { [pscustomobject]@{ ParentProcessId = 7711 } }
 
-        { Assert-GW2CitadelVerifiedInstallerParent -InstallRoot $script:consentInstall -UpdaterRoot $script:consentUpdater -ExpectedParentProcessId 8822 -PublicKeyPath $publicSigningKeyPath } | Should Throw
+        { Assert-RabbitRunCompanionVerifiedInstallerParent -InstallRoot $script:consentInstall -UpdaterRoot $script:consentUpdater -ExpectedParentProcessId 8822 -PublicKeyPath $publicSigningKeyPath } | Should Throw
     }
 
     It 'rejects parent bytes that no longer match the signed owned manifest' {
-        $parentPath = Join-Path $script:consentInstall 'GW2Citadel.exe'
+        $parentPath = Join-Path $script:consentInstall 'RabbitRunCompanion.exe'
         Set-Content -LiteralPath $parentPath -Value 'verified parent bytes'
         Write-TestVerifiedOwnedParentManifest -UpdaterRoot $script:consentUpdater -ParentPath $parentPath
         Add-Content -LiteralPath $parentPath -Value 'tampered'
         Mock Get-CimInstance { [pscustomobject]@{ ParentProcessId = 7711 } }
         Mock Get-Process { [pscustomobject]@{ Path = $parentPath } }
 
-        { Assert-GW2CitadelVerifiedInstallerParent -InstallRoot $script:consentInstall -UpdaterRoot $script:consentUpdater -ExpectedParentProcessId 7711 -PublicKeyPath $publicSigningKeyPath } | Should Throw
+        { Assert-RabbitRunCompanionVerifiedInstallerParent -InstallRoot $script:consentInstall -UpdaterRoot $script:consentUpdater -ExpectedParentProcessId 7711 -PublicKeyPath $publicSigningKeyPath } | Should Throw
     }
 
     It 'rejects an impostor pipe server even when a selected parent PID was supplied' {
-        $pipeName = "GW2Citadel.UpdateConsent.$PID.$('B' * 48)"
+        $pipeName = "RabbitRunCompanion.UpdateConsent.$PID.$('B' * 48)"
         $script:impostorSpendReached = $false
         $server = [IO.Pipes.NamedPipeServerStream]::new(
             $pipeName,
@@ -344,7 +344,7 @@ Describe 'Official arcDPS one-time helper consent boundary' -Tag UpdateConsent {
             [IO.Pipes.PipeOptions]::Asynchronous)
         try {
             $accept = $server.WaitForConnectionAsync()
-            { Request-GW2CitadelLiveArcDpsAuthorization -PipeName $pipeName -PlanSha256 ('A' * 64) -ExpectedServerProcessId ($PID + 1000) -SpendAction { $script:impostorSpendReached = $true } } | Should Throw
+            { Request-RabbitRunCompanionLiveArcDpsAuthorization -PipeName $pipeName -PlanSha256 ('A' * 64) -ExpectedServerProcessId ($PID + 1000) -SpendAction { $script:impostorSpendReached = $true } } | Should Throw
             $accept.GetAwaiter().GetResult()
 
             $script:impostorSpendReached | Should Be $false
@@ -354,7 +354,7 @@ Describe 'Official arcDPS one-time helper consent boundary' -Tag UpdateConsent {
     }
 
     It 'accepts the actual connected pipe server process ID' {
-        $pipeName = "GW2Citadel.UpdateConsent.$PID.$('D' * 48)"
+        $pipeName = "RabbitRunCompanion.UpdateConsent.$PID.$('D' * 48)"
         $server = [IO.Pipes.NamedPipeServerStream]::new(
             $pipeName,
             [IO.Pipes.PipeDirection]::InOut,
@@ -367,7 +367,7 @@ Describe 'Official arcDPS one-time helper consent boundary' -Tag UpdateConsent {
             $client.Connect(5000)
             $accept.GetAwaiter().GetResult()
 
-            { Assert-GW2CitadelNamedPipeServerProcessId -Pipe $client -ExpectedServerProcessId $PID } | Should Not Throw
+            { Assert-RabbitRunCompanionNamedPipeServerProcessId -Pipe $client -ExpectedServerProcessId $PID } | Should Not Throw
         }
         finally { $client.Dispose(); $server.Dispose() }
     }
@@ -375,21 +375,21 @@ Describe 'Official arcDPS one-time helper consent boundary' -Tag UpdateConsent {
     foreach ($change in @('changed', 'deleted')) {
         It "refuses a $change authorized plan before recovery can mutate anything" {
             $script:recoveryMutationReached = $false
-            Mock Assert-GW2CitadelVerifiedInstallerParent { }
-            Mock Request-GW2CitadelLiveArcDpsAuthorization {
+            Mock Assert-RabbitRunCompanionVerifiedInstallerParent { }
+            Mock Request-RabbitRunCompanionLiveArcDpsAuthorization {
                 param($PipeName, $PlanSha256, $ExpectedServerProcessId, $SpendAction)
                 [pscustomobject]@{ PlanSha256 = $PlanSha256; Nonce = ('6' * 64) }
             }
-            Mock Wait-GW2CitadelClosedInstallWindow {
+            Mock Wait-RabbitRunCompanionClosedInstallWindow {
                 if ($change -ceq 'changed') { Add-Content -LiteralPath $script:consentPlan -Value ' ' }
                 else { Remove-Item -LiteralPath $script:consentPlan -Force }
             }
-            Mock Recover-GW2CitadelIncompleteTransaction { $script:recoveryMutationReached = $true }
+            Mock Recover-RabbitRunCompanionIncompleteTransaction { $script:recoveryMutationReached = $true }
 
-            { Install-GW2CitadelPendingUpdate -PendingPlanPath $script:consentPlan -CurrentVersion '0.2.0-preview.4' -InstallRoot $script:consentInstall -DataRoot $script:consentData -WaitForProcessId 7711 -ArcDpsConsentPipeName "GW2Citadel.UpdateConsent.7711.$('C' * 48)" -RunningProcessNames @() } | Should Throw
+            { Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $script:consentPlan -CurrentVersion '0.2.0-preview.4' -InstallRoot $script:consentInstall -DataRoot $script:consentData -WaitForProcessId 7711 -ArcDpsConsentPipeName "RabbitRunCompanion.UpdateConsent.7711.$('C' * 48)" -RunningProcessNames @() } | Should Throw
 
             $script:recoveryMutationReached | Should Be $false
-            Assert-MockCalled Recover-GW2CitadelIncompleteTransaction -Times 0 -Exactly
+            Assert-MockCalled Recover-RabbitRunCompanionIncompleteTransaction -Times 0 -Exactly
             (Test-Path -LiteralPath $script:consentTarget) | Should Be $false
         }
     }
@@ -404,14 +404,14 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
         $gameRoot = Join-Path $caseRoot 'game'
         $installRoot = Join-Path $caseRoot 'install'
         $updaterRoot = Join-Path $caseRoot 'updater'
-        $stagedExtension = Join-Path $caseRoot 'arcdps_gw2citadel.dll'
+        $stagedExtension = Join-Path $caseRoot 'arcdps_rabbitrun.dll'
         New-Item -ItemType Directory -Path $gameRoot, $installRoot, $updaterRoot -Force | Out-Null
 
         New-TestProviderPe -Path (Join-Path $gameRoot 'Gw2-64.exe') -Exports @('fixture_entry')
         New-TestProviderPe -Path (Join-Path $gameRoot 'd3d11.dll') -Exports @('D3D11CreateDevice')
         New-TestProviderPe -Path $stagedExtension -Exports @('get_init_addr', 'get_release_addr')
-        Set-Content -LiteralPath (Join-Path $gameRoot 'arcdps_gw2citadel.dll') -Value 'prior owned extension bytes'
-        Set-Content -LiteralPath (Join-Path $installRoot 'GW2Citadel.exe') -Value 'owned companion bytes'
+        Set-Content -LiteralPath (Join-Path $gameRoot 'arcdps_rabbitrun.dll') -Value 'prior owned extension bytes'
+        Set-Content -LiteralPath (Join-Path $installRoot 'RabbitRunCompanion.exe') -Value 'owned companion bytes'
 
         foreach ($namePart in @(
             'arcdps_bridge.dll',
@@ -430,8 +430,8 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
         $manifest.published = $true
         $manifest.dataClassification = 'ephemeral signed migration test evidence'
         foreach ($asset in @($manifest.ownedAssets)) {
-            $source = if ($asset.name -ceq 'GW2Citadel.exe') {
-                Join-Path $installRoot 'GW2Citadel.exe'
+            $source = if ($asset.name -ceq 'RabbitRunCompanion.exe') {
+                Join-Path $installRoot 'RabbitRunCompanion.exe'
             }
             else {
                 $stagedExtension
@@ -458,7 +458,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
         [ordered]@{
             schemaVersion = 1
             addonDirectory = [IO.Path]::GetFullPath($gameRoot).TrimEnd('\')
-            providers = @($script:GW2CitadelSupersededProviders | ForEach-Object {
+            providers = @($script:RabbitRunCompanionSupersededProviders | ForEach-Object {
                 [ordered]@{
                     name = $_
                     sha256 = (Get-FileHash -LiteralPath (Join-Path $gameRoot $_) -Algorithm SHA256).Hash
@@ -519,7 +519,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
         $result = Invoke-TestAddonMigration -Case $case
 
         $result.Status | Should Be 'Committed'
-        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash | Should Be (Get-FileHash -LiteralPath $case.StagedExtension -Algorithm SHA256).Hash
+        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash | Should Be (Get-FileHash -LiteralPath $case.StagedExtension -Algorithm SHA256).Hash
         foreach ($provider in @('arcdps_bridge.dll', 'd3d9_arcdps_table.dll', 'arcdps_unofficial_extras.dll')) {
             (Test-Path -LiteralPath (Join-Path $case.GameRoot $provider)) | Should Be $false
             (Test-Path -LiteralPath (Join-Path $result.MigrationRoot "backup\$provider")) | Should Be $true
@@ -542,7 +542,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
 
     It 'rejects provider additions or hash drift from the approved preview before mutation' {
         $case = New-TestAddonMigrationCase -Name 'migration-consent-drift'
-        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash
+        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash
         Set-Content -LiteralPath (Join-Path $case.GameRoot 'arcdps_bridge.dll') -Value 'changed after approval'
         $failure = $null
 
@@ -551,8 +551,8 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
 
         $failure.Exception.Message | Should Match 'preview|consent|changed'
         (Test-Path -LiteralPath (Join-Path $case.UpdaterRoot 'migrations')) | Should Be $false
-        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
-        foreach ($provider in $script:GW2CitadelSupersededProviders) {
+        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
+        foreach ($provider in $script:RabbitRunCompanionSupersededProviders) {
             (Test-Path -LiteralPath (Join-Path $case.GameRoot $provider)) | Should Be $true
         }
     }
@@ -567,7 +567,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
 
         $failure.Exception.Message | Should Match 'consent changed'
         (Test-Path -LiteralPath (Join-Path $case.UpdaterRoot 'migrations')) | Should Be $false
-        foreach ($provider in $script:GW2CitadelSupersededProviders) {
+        foreach ($provider in $script:RabbitRunCompanionSupersededProviders) {
             (Test-Path -LiteralPath (Join-Path $case.GameRoot $provider)) | Should Be $true
         }
     }
@@ -613,12 +613,12 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
         (Test-Path -LiteralPath (Join-Path $case.GameRoot 'arcdps_bridge.dll.raced')) | Should Be $false
         $journal = Get-Content -LiteralPath $result.JournalPath -Raw | ConvertFrom-Json
         $disabledBridge = @($journal.legacyProviders | Where-Object name -ceq 'arcdps_bridge.dll') | Select-Object -First 1
-        (Get-GW2CitadelFileSha256Strict -Path $disabledBridge.disabled) | Should Be $disabledBridge.sha256
+        (Get-RabbitRunCompanionFileSha256Strict -Path $disabledBridge.disabled) | Should Be $disabledBridge.sha256
     }
 
     It 'restores the complete prior layout when extension validation fails' {
         $case = New-TestAddonMigrationCase -Name 'migration-validation-rollback'
-        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash
+        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash
         $priorHashes = @{}
         foreach ($provider in @('arcdps_bridge.dll', 'arcdps_healing_stats.dll', 'd3d9_arcdps_table.dll', 'arcdps_unofficial_extras.dll')) {
             $priorHashes[$provider] = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot $provider) -Algorithm SHA256).Hash
@@ -638,7 +638,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
             $recovery.error | Should BeNullOrEmpty
             $recovery.status | Should Be 'Recovered'
         }
-        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
+        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
         foreach ($provider in $priorHashes.Keys) {
             (Get-FileHash -LiteralPath (Join-Path $case.GameRoot $provider) -Algorithm SHA256).Hash | Should Be $priorHashes[$provider]
         }
@@ -662,7 +662,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
 
     It 'waits for active game processes and rejects a process that races validation' {
         $case = New-TestAddonMigrationCase -Name 'migration-process-race'
-        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash
+        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash
         $script:processWaits = 0
         $script:validationReached = $false
         $script:launchBlocked = $false
@@ -671,7 +671,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
             Invoke-TestAddonMigration -Case $case `
                 -ProcessIdentityAction {
                     if ($script:processWaits -eq 0) { return @('Gw2-64') }
-                    if ($script:validationReached) { return @('GW2Citadel') }
+                    if ($script:validationReached) { return @('RabbitRunCompanion') }
                     return @()
                 } `
                 -WaitAction { param($duration) $script:processWaits++ } `
@@ -690,7 +690,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
         $failure.Exception.Message | Should Match 'process'
         $script:processWaits | Should Be 1
         $script:launchBlocked | Should Be $true
-        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
+        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
         (Test-Path -LiteralPath (Join-Path $case.UpdaterRoot 'compatibility.json')) | Should Be $false
         foreach ($provider in @('arcdps_bridge.dll', 'arcdps_healing_stats.dll', 'd3d9_arcdps_table.dll', 'arcdps_unofficial_extras.dll')) {
             (Test-Path -LiteralPath (Join-Path $case.GameRoot $provider)) | Should Be $true
@@ -699,7 +699,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
 
     It 'rolls back all changes after an interrupted provider move' {
         $case = New-TestAddonMigrationCase -Name 'migration-interruption'
-        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash
+        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash
         $script:disabledMoves = 0
         $failure = $null
         try {
@@ -714,7 +714,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
         catch { $failure = $_ }
 
         $failure.Exception.Message | Should Match 'simulated migration interruption'
-        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
+        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
         foreach ($provider in @('arcdps_bridge.dll', 'arcdps_healing_stats.dll', 'd3d9_arcdps_table.dll', 'arcdps_unofficial_extras.dll')) {
             (Test-Path -LiteralPath (Join-Path $case.GameRoot $provider)) | Should Be $true
         }
@@ -722,7 +722,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
 
     It 'recovers when interrupted after a write-ahead record but before its first move' {
         $case = New-TestAddonMigrationCase -Name 'migration-before-first-move'
-        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash
+        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash
         $script:beforeMoveInterrupted = $false
         $failure = $null
         try {
@@ -737,7 +737,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
         catch { $failure = $_ }
 
         $failure.Exception.Message | Should Match 'simulated interruption before first move'
-        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
+        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
         foreach ($provider in @('arcdps_bridge.dll', 'arcdps_healing_stats.dll', 'd3d9_arcdps_table.dll', 'arcdps_unofficial_extras.dll')) {
             (Test-Path -LiteralPath (Join-Path $case.GameRoot $provider)) | Should Be $true
         }
@@ -752,7 +752,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
 
     It 'recovers a prepared journal left after all file moves and restores prior compatibility state' {
         $case = New-TestAddonMigrationCase -Name 'migration-late-recovery'
-        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash
+        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash
         $compatibilityState = Join-Path $case.UpdaterRoot 'compatibility.json'
         $result = Invoke-TestAddonMigration -Case $case
         (Test-Path -LiteralPath $compatibilityState) | Should Be $true
@@ -763,7 +763,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
         Recover-Patcher2Migrations -GamePath $case.GameRoot -UpdaterRoot $case.UpdaterRoot
 
         ((Get-Content -LiteralPath $result.JournalPath -Raw | ConvertFrom-Json).status) | Should Be 'Recovered'
-        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
+        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
         (Test-Path -LiteralPath $compatibilityState) | Should Be $false
         foreach ($provider in @('arcdps_bridge.dll', 'arcdps_healing_stats.dll', 'd3d9_arcdps_table.dll', 'arcdps_unofficial_extras.dll')) {
             (Test-Path -LiteralPath (Join-Path $case.GameRoot $provider)) | Should Be $true
@@ -772,7 +772,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
 
     It 'refuses a locked exact provider and restores the prior extension without deleting files' {
         $case = New-TestAddonMigrationCase -Name 'migration-locked-provider'
-        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash
+        $priorExtensionHash = (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash
         $lockedPath = Join-Path $case.GameRoot 'arcdps_bridge.dll'
         $locked = [IO.File]::Open($lockedPath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
         $failure = $null
@@ -790,7 +790,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
         if ($journal) {
             ((Get-Content -LiteralPath $journal.FullName -Raw | ConvertFrom-Json).status) | Should Be 'Recovered'
         }
-        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
+        (Get-FileHash -LiteralPath (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash | Should Be $priorExtensionHash
         foreach ($provider in @('arcdps_bridge.dll', 'arcdps_healing_stats.dll', 'd3d9_arcdps_table.dll', 'arcdps_unofficial_extras.dll')) {
             (Test-Path -LiteralPath (Join-Path $case.GameRoot $provider)) | Should Be $true
         }
@@ -831,7 +831,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
 
     It 'reconstructs a corrupt disabled provider from its verified dated backup before activation' {
         $case = New-TestAddonMigrationCase -Name 'migration-corrupt-provider-holding'
-        $originalHash = (Get-GW2CitadelFileSha256Strict -Path (Join-Path $case.GameRoot 'arcdps_bridge.dll'))
+        $originalHash = (Get-RabbitRunCompanionFileSha256Strict -Path (Join-Path $case.GameRoot 'arcdps_bridge.dll'))
         $result = Invoke-TestAddonMigration -Case $case
         $journal = Get-Content -LiteralPath $result.JournalPath -Raw | ConvertFrom-Json
         $journal.status = 'Prepared'
@@ -841,7 +841,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
 
         Recover-Patcher2Migrations -GamePath $case.GameRoot -InstallRoot $case.InstallRoot -UpdaterRoot $case.UpdaterRoot
 
-        (Get-GW2CitadelFileSha256Strict -Path $bridge.source) | Should Be $originalHash
+        (Get-RabbitRunCompanionFileSha256Strict -Path $bridge.source) | Should Be $originalHash
         ((Get-Content -LiteralPath $result.JournalPath -Raw | ConvertFrom-Json).status) | Should Be 'Recovered'
     }
 
@@ -849,8 +849,8 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
         $case = New-TestAddonMigrationCase -Name 'migration-corrupt-prior-holding'
         $priorCompatibility = Join-Path $case.UpdaterRoot 'compatibility.json'
         Set-Content -LiteralPath $priorCompatibility -Value 'prior compatibility bytes'
-        $priorCompatibilityHash = Get-GW2CitadelFileSha256Strict -Path $priorCompatibility
-        $priorExtensionHash = Get-GW2CitadelFileSha256Strict -Path (Join-Path $case.GameRoot 'arcdps_gw2citadel.dll')
+        $priorCompatibilityHash = Get-RabbitRunCompanionFileSha256Strict -Path $priorCompatibility
+        $priorExtensionHash = Get-RabbitRunCompanionFileSha256Strict -Path (Join-Path $case.GameRoot 'arcdps_rabbitrun.dll')
         $result = Invoke-TestAddonMigration -Case $case
         $journal = Get-Content -LiteralPath $result.JournalPath -Raw | ConvertFrom-Json
         $journal.status = 'Prepared'
@@ -860,8 +860,8 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
 
         Recover-Patcher2Migrations -GamePath $case.GameRoot -InstallRoot $case.InstallRoot -UpdaterRoot $case.UpdaterRoot
 
-        (Get-GW2CitadelFileSha256Strict -Path $journal.extension.target) | Should Be $priorExtensionHash
-        (Get-GW2CitadelFileSha256Strict -Path $journal.compatibility.target) | Should Be $priorCompatibilityHash
+        (Get-RabbitRunCompanionFileSha256Strict -Path $journal.extension.target) | Should Be $priorExtensionHash
+        (Get-RabbitRunCompanionFileSha256Strict -Path $journal.compatibility.target) | Should Be $priorCompatibilityHash
         ((Get-Content -LiteralPath $result.JournalPath -Raw | ConvertFrom-Json).status) | Should Be 'Recovered'
     }
 
@@ -878,7 +878,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
             catch [IO.IOException] { $script:extensionCommitWriteBlocked = $true }
             try { Set-Content -LiteralPath $journal.compatibility.target -Value 'racing compatibility state' }
             catch [IO.IOException] { $script:compatibilityCommitWriteBlocked = $true }
-            foreach ($provider in $script:GW2CitadelSupersededProviders) {
+            foreach ($provider in $script:RabbitRunCompanionSupersededProviders) {
                 try { Set-Content -LiteralPath (Join-Path $journal.gameRoot $provider) -Value 'racing provider reintroduction' }
                 catch [IO.IOException] { $script:providerCommitWritesBlocked++ }
             }
@@ -887,10 +887,10 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
         $journal = Get-Content -LiteralPath $result.JournalPath -Raw | ConvertFrom-Json
         $script:extensionCommitWriteBlocked | Should Be $true
         $script:compatibilityCommitWriteBlocked | Should Be $true
-        $script:providerCommitWritesBlocked | Should Be $script:GW2CitadelSupersededProviders.Count
-        (Get-GW2CitadelFileSha256Strict -Path $journal.extension.target) | Should Be $journal.extension.installedSha256
-        (Get-GW2CitadelFileSha256Strict -Path $journal.compatibility.target) | Should Be $journal.compatibility.publishedSha256
-        foreach ($provider in $script:GW2CitadelSupersededProviders) {
+        $script:providerCommitWritesBlocked | Should Be $script:RabbitRunCompanionSupersededProviders.Count
+        (Get-RabbitRunCompanionFileSha256Strict -Path $journal.extension.target) | Should Be $journal.extension.installedSha256
+        (Get-RabbitRunCompanionFileSha256Strict -Path $journal.compatibility.target) | Should Be $journal.compatibility.publishedSha256
+        foreach ($provider in $script:RabbitRunCompanionSupersededProviders) {
             (Test-Path -LiteralPath (Join-Path $case.GameRoot $provider) -PathType Leaf) | Should Be $false
         }
         $journal.status | Should Be 'Committed'
@@ -909,7 +909,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
 
         $journal = Get-Content -LiteralPath $result.JournalPath -Raw | ConvertFrom-Json
         $script:compatibilityPublishWriteBlocked | Should Be $true
-        (Get-GW2CitadelFileSha256Strict -Path $journal.compatibility.target) | Should Be $journal.compatibility.publishedSha256
+        (Get-RabbitRunCompanionFileSha256Strict -Path $journal.compatibility.target) | Should Be $journal.compatibility.publishedSha256
     }
 
     It 'retains verified rollback source handles while reactivating providers compatibility and the prior extension' {
@@ -930,13 +930,13 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
             }
         }
 
-        $script:rollbackSourceWritesBlocked | Should Be ($script:GW2CitadelSupersededProviders.Count + 2)
+        $script:rollbackSourceWritesBlocked | Should Be ($script:RabbitRunCompanionSupersededProviders.Count + 2)
         $recovered = Get-Content -LiteralPath $result.JournalPath -Raw | ConvertFrom-Json
         $recovered.status | Should Be 'Recovered'
-        (Get-GW2CitadelFileSha256Strict -Path $recovered.extension.target) | Should Be $recovered.extension.priorSha256
-        (Get-GW2CitadelFileSha256Strict -Path $recovered.compatibility.target) | Should Be $recovered.compatibility.priorSha256
+        (Get-RabbitRunCompanionFileSha256Strict -Path $recovered.extension.target) | Should Be $recovered.extension.priorSha256
+        (Get-RabbitRunCompanionFileSha256Strict -Path $recovered.compatibility.target) | Should Be $recovered.compatibility.priorSha256
         foreach ($entry in @($recovered.legacyProviders)) {
-            (Get-GW2CitadelFileSha256Strict -Path $entry.source) | Should Be $entry.sha256
+            (Get-RabbitRunCompanionFileSha256Strict -Path $entry.source) | Should Be $entry.sha256
         }
     }
 
@@ -966,7 +966,7 @@ Describe 'Transactional simplify-installation migration' -Tag Migration {
         $recovered.cleanupCompletedUtc | Should Not BeNullOrEmpty
         $script:cleanupLaunchBlocked | Should Be $true
         (Test-Path -LiteralPath $reservation.source) | Should Be $false
-        (Get-GW2CitadelFileSha256Strict -Path $reservation.holding) | Should Be $reservation.sha256
+        (Get-RabbitRunCompanionFileSha256Strict -Path $reservation.holding) | Should Be $reservation.sha256
     }
 }
 
@@ -976,7 +976,7 @@ function New-TestPatcher2Decisions {
         [switch]$Compatible
     )
 
-    $decisions = New-GW2CitadelUnknownBuildDecisions -GameBuild $GameBuild
+    $decisions = New-RabbitRunCompanionUnknownBuildDecisions -GameBuild $GameBuild
     if ($Compatible) {
         foreach ($name in @('gw2Build', 'officialArcDps', 'extension', 'companionProtocol', 'mumbleLink', 'apiCache', 'recognitionData', 'reportSchema')) {
             $decisions[$name].state = 'Compatible'
@@ -996,7 +996,7 @@ function Write-TestSignedPatcher2Manifest {
 
     # This creates only an ephemeral, non-committed test manifest and uses the
     # existing preview signing fixture. It does not introduce another trust key.
-    $keyName = 'GW2Citadel-VisibleMarker-Preview-P256'
+    $keyName = 'RabbitRunCompanion-VisibleMarker-Preview-P256'
     $provider = [Security.Cryptography.CngProvider]::MicrosoftSoftwareKeyStorageProvider
     if (-not [Security.Cryptography.CngKey]::Exists($keyName, $provider)) {
         Set-TestInconclusive "Needs the private preview signing key ($keyName), which only exists on the original build PC."
@@ -1028,8 +1028,8 @@ function New-TestProductionEntryPatcher2Case {
     New-Item -ItemType Directory -Path $gameRoot, $installRoot, $updaterRoot -Force | Out-Null
     Set-Content -LiteralPath (Join-Path $gameRoot 'Gw2-64.exe') -Value 'local installation marker with no authoritative build metadata'
     $officialPath = Join-Path $gameRoot 'd3d11.dll'
-    $extensionPath = Join-Path $gameRoot 'arcdps_gw2citadel.dll'
-    $clientPath = Join-Path $installRoot 'GW2Citadel.exe'
+    $extensionPath = Join-Path $gameRoot 'arcdps_rabbitrun.dll'
+    $clientPath = Join-Path $installRoot 'RabbitRunCompanion.exe'
     New-TestProviderPe -Path $officialPath -Exports @('D3D11CreateDevice')
     New-TestProviderPe -Path $extensionPath -Exports @('get_init_addr', 'get_release_addr')
     Set-Content -LiteralPath $clientPath -Value 'ephemeral owned client test bytes'
@@ -1039,7 +1039,7 @@ function New-TestProductionEntryPatcher2Case {
     $manifest.published = $true
     $manifest.dataClassification = 'non-production ephemeral signed test evidence'
     foreach ($asset in @($manifest.ownedAssets)) {
-        $source = if ($asset.name -ceq 'GW2Citadel.exe') { $clientPath } else { $extensionPath }
+        $source = if ($asset.name -ceq 'RabbitRunCompanion.exe') { $clientPath } else { $extensionPath }
         $asset.sha256 = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
         $asset.size = (Get-Item -LiteralPath $source).Length
         $asset.compatibleGw2Build.minimum = [long]$ManifestBuild
@@ -1054,7 +1054,7 @@ function New-TestProductionEntryPatcher2Case {
         }
     ) -Force
     Write-TestSignedPatcher2Manifest -Manifest $manifest -Path $manifestPath
-    Write-GW2CitadelArcObservationState -Path (Join-Path $updaterRoot 'arc-observation-state.json') -Version 'current-version' -Md5 'current-md5' -Sha256 ('A' * 64) -Status 'Installed' | Out-Null
+    Write-RabbitRunCompanionArcObservationState -Path (Join-Path $updaterRoot 'arc-observation-state.json') -Version 'current-version' -Md5 'current-md5' -Sha256 ('A' * 64) -Status 'Installed' | Out-Null
 
     [pscustomobject]@{
         GameRoot = $gameRoot
@@ -1075,22 +1075,22 @@ Describe 'Patcher 2 compatibility state and owned manifest' {
     It 'contains only the two owned files and never claims official arcDPS as an owned asset' {
         $manifest = New-TestStudioManifest -Path $patcher2ManifestPath
 
-        (Test-GW2CitadelPatcher2Manifest -Manifest $manifest) | Should Be $true
+        (Test-RabbitRunCompanionPatcher2Manifest -Manifest $manifest) | Should Be $true
         @($manifest.ownedAssets).Count | Should Be 2
-        @($manifest.ownedAssets.name) | Should Be @('GW2Citadel.exe', 'arcdps_gw2citadel.dll')
+        @($manifest.ownedAssets.name) | Should Be @('RabbitRunCompanion.exe', 'arcdps_rabbitrun.dll')
         @($manifest.ownedAssets | Where-Object name -ceq 'd3d11.dll').Count | Should Be 0
         @($manifest.optionalLegacyProviders).Count | Should Be 1
         $manifest.optionalLegacyProviders[0].name | Should Be 'arcdps_healing_stats.dll'
         $manifest.optionalLegacyProviders[0].required | Should Be $false
-        $manifest.optionalLegacyProviders[0].ownedByGW2Citadel | Should Be $false
+        $manifest.optionalLegacyProviders[0].ownedByRabbitRunCompanion | Should Be $false
         $manifest.optionalLegacyProviders[0].migrationAction | Should Be 'preserve'
         $manifest.optionalLegacyProviders[0].liveReception | Should Be 'not provided by owned extension'
-        $manifest.repositoryOrigin | Should Be 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel'
+        $manifest.repositoryOrigin | Should Be 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion'
         $manifest.published | Should Be $false
         $manifest.dataClassification | Should Match 'non-production'
 
         foreach ($asset in $manifest.ownedAssets) {
-            $asset.downloadUrl | Should Match '^https://github\.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/'
+            $asset.downloadUrl | Should Match '^https://github\.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/'
             $asset.sha256 | Should Match '^[A-F0-9]{64}$'
             ([long]$asset.size) | Should BeGreaterThan 0
             $asset.target | Should Not BeNullOrEmpty
@@ -1103,67 +1103,67 @@ Describe 'Patcher 2 compatibility state and owned manifest' {
         $manifest = New-TestStudioManifest -Path $patcher2ManifestPath
         $manifest.ownedAssets += [pscustomobject]@{
             name = 'd3d11.dll'
-            downloadUrl = 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/test/d3d11.dll'
+            downloadUrl = 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/test/d3d11.dll'
             sha256 = ('A' * 64)
             size = 1
             target = 'd3d11.dll'
             compatibleGw2Build = [pscustomobject]@{ minimum = 1; maximum = 1 }
         }
-        (Test-GW2CitadelPatcher2Manifest -Manifest $manifest) | Should Be $false
+        (Test-RabbitRunCompanionPatcher2Manifest -Manifest $manifest) | Should Be $false
 
         $manifest = New-TestStudioManifest -Path $patcher2ManifestPath
-        $manifest.ownedAssets[0].downloadUrl = 'https://example.invalid/GW2Citadel.exe'
-        (Test-GW2CitadelPatcher2Manifest -Manifest $manifest) | Should Be $false
+        $manifest.ownedAssets[0].downloadUrl = 'https://example.invalid/RabbitRunCompanion.exe'
+        (Test-RabbitRunCompanionPatcher2Manifest -Manifest $manifest) | Should Be $false
     }
 
     It 'rejects issue source and wrong-filename URLs for owned release assets' {
         $invalidUrls = @(
-            'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/issues/1/GW2Citadel.exe',
-            'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/test/source/GW2Citadel.exe',
-            'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/test/not-the-client.exe'
+            'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/issues/1/RabbitRunCompanion.exe',
+            'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/test/source/RabbitRunCompanion.exe',
+            'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/test/not-the-client.exe'
         )
         foreach ($invalidUrl in $invalidUrls) {
             $manifest = New-TestStudioManifest -Path $patcher2ManifestPath
             $manifest.ownedAssets[0].downloadUrl = $invalidUrl
 
-            (Test-GW2CitadelPatcher2Manifest -Manifest $manifest) | Should Be $false
+            (Test-RabbitRunCompanionPatcher2Manifest -Manifest $manifest) | Should Be $false
         }
     }
 
     It 'rejects changed owned targets and unsafe official-provider defaults' {
-        foreach ($assetName in @('GW2Citadel.exe', 'arcdps_gw2citadel.dll')) {
+        foreach ($assetName in @('RabbitRunCompanion.exe', 'arcdps_rabbitrun.dll')) {
             $manifest = New-TestStudioManifest -Path $patcher2ManifestPath
             ($manifest.ownedAssets | Where-Object name -ceq $assetName).target = 'wrong\target.bin'
-            (Test-GW2CitadelPatcher2Manifest -Manifest $manifest) | Should Be $false
+            (Test-RabbitRunCompanionPatcher2Manifest -Manifest $manifest) | Should Be $false
         }
 
         $officialMutations = @(
             @{ field = 'name'; value = 'arcdps.dll' },
-            @{ field = 'ownedByGW2Citadel'; value = $true },
-            @{ field = 'downloadUrl'; value = 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/test/d3d11.dll' },
+            @{ field = 'ownedByRabbitRunCompanion'; value = $true },
+            @{ field = 'downloadUrl'; value = 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/test/d3d11.dll' },
             @{ field = 'requiresUserConfirmation'; value = $false },
             @{ field = 'requiresUserConfirmation'; value = 'true' }
         )
         foreach ($mutation in $officialMutations) {
             $manifest = New-TestStudioManifest -Path $patcher2ManifestPath
             $manifest.officialProvider.($mutation.field) = $mutation.value
-            (Test-GW2CitadelPatcher2Manifest -Manifest $manifest) | Should Be $false
+            (Test-RabbitRunCompanionPatcher2Manifest -Manifest $manifest) | Should Be $false
         }
 
         $manifest = New-TestStudioManifest -Path $patcher2ManifestPath
         $manifest.published = 'false'
-        (Test-GW2CitadelPatcher2Manifest -Manifest $manifest) | Should Be $false
+        (Test-RabbitRunCompanionPatcher2Manifest -Manifest $manifest) | Should Be $false
 
         foreach ($mutation in @(
             @{ field = 'name'; value = 'different.dll' },
             @{ field = 'required'; value = $true },
-            @{ field = 'ownedByGW2Citadel'; value = $true },
+            @{ field = 'ownedByRabbitRunCompanion'; value = $true },
             @{ field = 'migrationAction'; value = 'disable' },
             @{ field = 'liveReception'; value = 'provided by owned extension' }
         )) {
             $manifest = New-TestStudioManifest -Path $patcher2ManifestPath
             $manifest.optionalLegacyProviders[0].($mutation.field) = $mutation.value
-            (Test-GW2CitadelPatcher2Manifest -Manifest $manifest) | Should Be $false
+            (Test-RabbitRunCompanionPatcher2Manifest -Manifest $manifest) | Should Be $false
         }
     }
 
@@ -1174,10 +1174,10 @@ Describe 'Patcher 2 compatibility state and owned manifest' {
         $signaturePath = "$manifestPath.sig"
         $certPath = Join-Path $caseRoot 'unit-test.cer'
         $testKey = [Security.Cryptography.ECDsaCng]::new(256)
-        $savedPin = $script:GW2CitadelPreviewPublicKeySha256
+        $savedPin = $script:RabbitRunCompanionPreviewPublicKeySha256
         try {
             $sha256 = [Security.Cryptography.HashAlgorithmName]::SHA256
-            $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=GW2Citadel unit test', $testKey, $sha256)
+            $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=RabbitRunCompanion unit test', $testKey, $sha256)
             $cert = $request.CreateSelfSigned([datetimeoffset]::UtcNow.AddMinutes(-1), [datetimeoffset]::UtcNow.AddHours(1))
             [IO.File]::WriteAllBytes($certPath, $cert.RawData)
             $fixture = New-TestStudioManifest -Path $patcher2ManifestPath
@@ -1185,15 +1185,15 @@ Describe 'Patcher 2 compatibility state and owned manifest' {
             $fixture | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
             [IO.File]::WriteAllBytes($signaturePath, $testKey.SignData([IO.File]::ReadAllBytes($manifestPath), $sha256))
 
-            (Test-GW2CitadelManifestSignature $manifestPath $signaturePath $certPath) | Should Be $false
-            $script:GW2CitadelPreviewPublicKeySha256 = $fixture.signature.publicKeySha256
-            $manifest = Get-GW2CitadelVerifiedPatcher2Manifest -ManifestPath $manifestPath -SignaturePath $signaturePath -PublicKeyPath $certPath -AfterSnapshotAction {
+            (Test-RabbitRunCompanionManifestSignature $manifestPath $signaturePath $certPath) | Should Be $false
+            $script:RabbitRunCompanionPreviewPublicKeySha256 = $fixture.signature.publicKeySha256
+            $manifest = Get-RabbitRunCompanionVerifiedPatcher2Manifest -ManifestPath $manifestPath -SignaturePath $signaturePath -PublicKeyPath $certPath -AfterSnapshotAction {
                 Set-Content -LiteralPath $manifestPath -Value '{"repositoryOrigin":"https://example.invalid"}'
             }
-            $manifest.repositoryOrigin | Should Be 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel'
+            $manifest.repositoryOrigin | Should Be 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion'
             (Get-Content -LiteralPath $manifestPath -Raw) | Should Match 'example.invalid'
         } finally {
-            $script:GW2CitadelPreviewPublicKeySha256 = $savedPin
+            $script:RabbitRunCompanionPreviewPublicKeySha256 = $savedPin
             if ($cert) { $cert.Dispose() }
             $testKey.Dispose()
         }
@@ -1204,11 +1204,11 @@ Describe 'Patcher 2 compatibility state and owned manifest' {
         $decisions = New-TestPatcher2Decisions
         $providers = @(
             [pscustomobject]@{ name = 'official arcDPS'; stagedPath = 'stage\d3d11.dll'; sha256 = ('A' * 64) },
-            [pscustomobject]@{ name = 'owned extension'; stagedPath = 'stage\arcdps_gw2citadel.dll'; sha256 = ('B' * 64) }
+            [pscustomobject]@{ name = 'owned extension'; stagedPath = 'stage\arcdps_rabbitrun.dll'; sha256 = ('B' * 64) }
         )
 
-        Write-GW2CitadelPatcher2State -Path $statePath -Decisions $decisions -PendingProviders $providers | Out-Null
-        $second = Write-GW2CitadelPatcher2State -Path $statePath -Decisions $decisions -PendingProviders @()
+        Write-RabbitRunCompanionPatcher2State -Path $statePath -Decisions $decisions -PendingProviders $providers | Out-Null
+        $second = Write-RabbitRunCompanionPatcher2State -Path $statePath -Decisions $decisions -PendingProviders @()
 
         @($second.pending.providers).Count | Should Be 2
         @((Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json).pending.providers).Count | Should Be 2
@@ -1216,11 +1216,11 @@ Describe 'Patcher 2 compatibility state and owned manifest' {
 
     It 'rejects zero or incomplete component decisions' {
         $statePath = Join-Path $TestDrive 'incomplete-patcher2-state.json'
-        { Write-GW2CitadelPatcher2State -Path $statePath -Decisions @() } | Should Throw
+        { Write-RabbitRunCompanionPatcher2State -Path $statePath -Decisions @() } | Should Throw
 
         $incomplete = New-TestPatcher2Decisions
         $incomplete.Remove('reportSchema')
-        { Write-GW2CitadelPatcher2State -Path $statePath -Decisions $incomplete } | Should Throw
+        { Write-RabbitRunCompanionPatcher2State -Path $statePath -Decisions $incomplete } | Should Throw
         (Test-Path -LiteralPath $statePath) | Should Be $false
     }
 
@@ -1238,21 +1238,21 @@ Describe 'Patcher 2 compatibility state and owned manifest' {
             $decisions.extension[$mutation.field] = $mutation.value
             $statePath = Join-Path $TestDrive ("invalid-$($mutation.field).json")
 
-            { Write-GW2CitadelPatcher2State -Path $statePath -Decisions $decisions } | Should Throw
+            { Write-RabbitRunCompanionPatcher2State -Path $statePath -Decisions $decisions } | Should Throw
         }
     }
 
     It 'persists a new-build pending gate before failed manifest verification' {
         $statePath = Join-Path $TestDrive 'pre-network-pending.json'
-        Write-GW2CitadelPatcher2State -Path $statePath -Decisions (New-TestPatcher2Decisions -GameBuild '170000' -Compatible) | Out-Null
-        Mock Get-GW2CitadelVerifiedManifest {
+        Write-RabbitRunCompanionPatcher2State -Path $statePath -Decisions (New-TestPatcher2Decisions -GameBuild '170000' -Compatible) | Out-Null
+        Mock Get-RabbitRunCompanionVerifiedManifest {
             $duringCheck = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
             $duringCheck.gw2Build.observedVersion | Should Be '170001'
             $duringCheck.extension.state | Should Be 'Pending'
             throw 'simulated manifest failure'
         }
 
-        { Invoke-GW2CitadelProductionUpdateCheck -CurrentVersion '0.2.5' -ManifestPath 'fixture' -SignaturePath 'fixture.sig' -PublicKeyPath 'fixture.cer' -UpdaterRoot (Join-Path $TestDrive 'pre-network-updater') -GameBuild '170001' -OfficialGameBuild '170001' -CompatibilityStatePath $statePath } | Should Throw
+        { Invoke-RabbitRunCompanionProductionUpdateCheck -CurrentVersion '0.2.5' -ManifestPath 'fixture' -SignaturePath 'fixture.sig' -PublicKeyPath 'fixture.cer' -UpdaterRoot (Join-Path $TestDrive 'pre-network-updater') -GameBuild '170001' -OfficialGameBuild '170001' -CompatibilityStatePath $statePath } | Should Throw
 
         $afterFailure = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         @($afterFailure.PSObject.Properties.Name | Where-Object { $_ -in @('gw2Build', 'officialArcDps', 'extension', 'companionProtocol', 'mumbleLink', 'apiCache', 'recognitionData', 'reportSchema') }).Count | Should Be 8
@@ -1262,13 +1262,13 @@ Describe 'Patcher 2 compatibility state and owned manifest' {
 
     It 'discards corrupt preserved providers rather than leaving a stale compatible build after failure' {
         $statePath = Join-Path $TestDrive 'corrupt-provider-pre-network.json'
-        Write-GW2CitadelPatcher2State -Path $statePath -Decisions (New-TestPatcher2Decisions -GameBuild '170000' -Compatible) | Out-Null
+        Write-RabbitRunCompanionPatcher2State -Path $statePath -Decisions (New-TestPatcher2Decisions -GameBuild '170000' -Compatible) | Out-Null
         $stale = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         $stale.pending.providers = @([pscustomobject]@{ name = 'owned extension'; stagedPath = ''; sha256 = 'bad' })
         $stale | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $statePath -Encoding UTF8
-        Mock Get-GW2CitadelVerifiedManifest { throw 'simulated manifest failure' }
+        Mock Get-RabbitRunCompanionVerifiedManifest { throw 'simulated manifest failure' }
 
-        { Invoke-GW2CitadelProductionUpdateCheck -CurrentVersion '0.2.5' -ManifestPath 'fixture' -SignaturePath 'fixture.sig' -PublicKeyPath 'fixture.cer' -UpdaterRoot (Join-Path $TestDrive 'corrupt-provider-updater') -GameBuild '170001' -OfficialGameBuild '170001' -CompatibilityStatePath $statePath } | Should Throw
+        { Invoke-RabbitRunCompanionProductionUpdateCheck -CurrentVersion '0.2.5' -ManifestPath 'fixture' -SignaturePath 'fixture.sig' -PublicKeyPath 'fixture.cer' -UpdaterRoot (Join-Path $TestDrive 'corrupt-provider-updater') -GameBuild '170001' -OfficialGameBuild '170001' -CompatibilityStatePath $statePath } | Should Throw
 
         $afterFailure = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         $afterFailure.gw2Build.observedVersion | Should Be '170001'
@@ -1278,9 +1278,9 @@ Describe 'Patcher 2 compatibility state and owned manifest' {
 
     It 'writes all eight decisions while keeping safe features available for an unknown build' {
         $statePath = Join-Path $TestDrive 'unknown-build-state.json'
-        $decisions = New-GW2CitadelUnknownBuildDecisions -GameBuild '170001'
+        $decisions = New-RabbitRunCompanionUnknownBuildDecisions -GameBuild '170001'
 
-        $state = Write-GW2CitadelPatcher2State -Path $statePath -Decisions $decisions
+        $state = Write-RabbitRunCompanionPatcher2State -Path $statePath -Decisions $decisions
 
         @($state.PSObject.Properties.Name | Where-Object { $_ -in @('gw2Build', 'officialArcDps', 'extension', 'companionProtocol', 'mumbleLink', 'apiCache', 'recognitionData', 'reportSchema') }).Count | Should Be 8
         $state.extension.state | Should Be 'Pending'
@@ -1293,7 +1293,7 @@ Describe 'Patcher 2 compatibility state and owned manifest' {
 Describe 'Patcher 2 real production authorization path' {
     It 'preserves exact-build compatible authorization through real startup and ordinary production checks' -Skip:$LegacySignedPreviewUnavailable {
         $statePath = Join-Path $TestDrive 'same-build-production-state.json'
-        Write-GW2CitadelPatcher2State -Path $statePath -Decisions (New-TestPatcher2Decisions -GameBuild '170001' -Compatible) | Out-Null
+        Write-RabbitRunCompanionPatcher2State -Path $statePath -Decisions (New-TestPatcher2Decisions -GameBuild '170001' -Compatible) | Out-Null
         $arguments = @{
             CurrentVersion = $currentPreviewVersion
             ManifestPath = $previewManifestPath
@@ -1308,8 +1308,8 @@ Describe 'Patcher 2 real production authorization path' {
             MetadataAction = { [pscustomobject]@{ Version = 'current-version'; Md5 = 'current-md5' } }
         }
 
-        Invoke-GW2CitadelProductionUpdateCheck @arguments | Out-Null
-        Invoke-GW2CitadelProductionUpdateCheck @arguments | Out-Null
+        Invoke-RabbitRunCompanionProductionUpdateCheck @arguments | Out-Null
+        Invoke-RabbitRunCompanionProductionUpdateCheck @arguments | Out-Null
 
         $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         $state.gw2Build.observedVersion | Should Be '170001'
@@ -1319,9 +1319,9 @@ Describe 'Patcher 2 real production authorization path' {
 
     It 'leaves a changed build pending through the real production helper when only unpublished evidence exists' -Skip:$LegacySignedPreviewUnavailable {
         $statePath = Join-Path $TestDrive 'changed-build-production-state.json'
-        Write-GW2CitadelPatcher2State -Path $statePath -Decisions (New-TestPatcher2Decisions -GameBuild '170000' -Compatible) | Out-Null
+        Write-RabbitRunCompanionPatcher2State -Path $statePath -Decisions (New-TestPatcher2Decisions -GameBuild '170000' -Compatible) | Out-Null
 
-        Invoke-GW2CitadelProductionUpdateCheck -CurrentVersion $currentPreviewVersion -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -Patcher2ManifestPath $patcher2ManifestPath -Patcher2SignaturePath "$patcher2ManifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot (Join-Path $TestDrive 'changed-build-production-updater') -GameBuild '170001' -OfficialGameBuild '170001' -CompatibilityStatePath $statePath -InstalledArcVersion 'current-version' -InstalledArcMd5 'current-md5' -MetadataAction { [pscustomobject]@{ Version = 'current-version'; Md5 = 'current-md5' } } | Out-Null
+        Invoke-RabbitRunCompanionProductionUpdateCheck -CurrentVersion $currentPreviewVersion -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -Patcher2ManifestPath $patcher2ManifestPath -Patcher2SignaturePath "$patcher2ManifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot (Join-Path $TestDrive 'changed-build-production-updater') -GameBuild '170001' -OfficialGameBuild '170001' -CompatibilityStatePath $statePath -InstalledArcVersion 'current-version' -InstalledArcMd5 'current-md5' -MetadataAction { [pscustomobject]@{ Version = 'current-version'; Md5 = 'current-md5' } } | Out-Null
 
         $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         $state.gw2Build.observedVersion | Should Be '170001'
@@ -1337,8 +1337,8 @@ Describe 'Patcher 2 real production authorization path' {
         $installRoot = Join-Path $caseRoot 'install'
         New-Item -ItemType Directory -Path $gameRoot, $installRoot -Force | Out-Null
         $officialPath = Join-Path $gameRoot 'd3d11.dll'
-        $extensionPath = Join-Path $gameRoot 'arcdps_gw2citadel.dll'
-        $clientPath = Join-Path $installRoot 'GW2Citadel.exe'
+        $extensionPath = Join-Path $gameRoot 'arcdps_rabbitrun.dll'
+        $clientPath = Join-Path $installRoot 'RabbitRunCompanion.exe'
         New-TestProviderPe -Path $officialPath -Exports @('D3D11CreateDevice')
         New-TestProviderPe -Path $extensionPath -Exports @('get_init_addr', 'get_release_addr')
         Set-Content -LiteralPath $clientPath -Value 'ephemeral owned client test bytes'
@@ -1348,7 +1348,7 @@ Describe 'Patcher 2 real production authorization path' {
         $manifest.published = $true
         $manifest.dataClassification = 'non-production ephemeral signed test evidence'
         foreach ($asset in @($manifest.ownedAssets)) {
-            $source = if ($asset.name -ceq 'GW2Citadel.exe') { $clientPath } else { $extensionPath }
+            $source = if ($asset.name -ceq 'RabbitRunCompanion.exe') { $clientPath } else { $extensionPath }
             $asset.sha256 = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
             $asset.size = (Get-Item -LiteralPath $source).Length
             $asset.compatibleGw2Build.minimum = 170001
@@ -1364,9 +1364,9 @@ Describe 'Patcher 2 real production authorization path' {
         ) -Force
         Write-TestSignedPatcher2Manifest -Manifest $manifest -Path $manifestPath
         $statePath = Join-Path $caseRoot 'compatibility.json'
-        Write-GW2CitadelPatcher2State -Path $statePath -Decisions (New-GW2CitadelUnknownBuildDecisions -GameBuild '170001') | Out-Null
+        Write-RabbitRunCompanionPatcher2State -Path $statePath -Decisions (New-RabbitRunCompanionUnknownBuildDecisions -GameBuild '170001') | Out-Null
 
-        Invoke-GW2CitadelProductionUpdateCheck -CurrentVersion $currentPreviewVersion -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -Patcher2ManifestPath $manifestPath -Patcher2SignaturePath "$manifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot (Join-Path $caseRoot 'updater') -GameBuild '170001' -OfficialGameBuild '170001' -GamePath $gameRoot -InstallRoot $installRoot -CompatibilityStatePath $statePath -InstalledArcVersion 'current-version' -InstalledArcMd5 'current-md5' -MetadataAction { [pscustomobject]@{ Version = 'current-version'; Md5 = 'current-md5' } } | Out-Null
+        Invoke-RabbitRunCompanionProductionUpdateCheck -CurrentVersion $currentPreviewVersion -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -Patcher2ManifestPath $manifestPath -Patcher2SignaturePath "$manifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot (Join-Path $caseRoot 'updater') -GameBuild '170001' -OfficialGameBuild '170001' -GamePath $gameRoot -InstallRoot $installRoot -CompatibilityStatePath $statePath -InstalledArcVersion 'current-version' -InstalledArcMd5 'current-md5' -MetadataAction { [pscustomobject]@{ Version = 'current-version'; Md5 = 'current-md5' } } | Out-Null
 
         $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         @($state.PSObject.Properties.Name | Where-Object { $_ -in @('gw2Build', 'officialArcDps', 'extension', 'companionProtocol', 'mumbleLink', 'apiCache', 'recognitionData', 'reportSchema') }).Count | Should Be 8
@@ -1393,7 +1393,7 @@ Describe 'Patcher 2 authoritative production-entry GW2 build observation' {
 
     It 'promotes exact signed evidence from the numeric official build returned at the real production entry' {
         $case = New-TestProductionEntryPatcher2Case -Name 'entry-exact-build'
-        Write-GW2CitadelPatcher2State -Path $case.StatePath -Decisions (New-GW2CitadelUnknownBuildDecisions) | Out-Null
+        Write-RabbitRunCompanionPatcher2State -Path $case.StatePath -Decisions (New-RabbitRunCompanionUnknownBuildDecisions) | Out-Null
         Mock Invoke-RestMethod { [pscustomobject]@{ id = 170001 } }
 
         Invoke-TestProductionEntryPatcher2Check -Case $case
@@ -1407,7 +1407,7 @@ Describe 'Patcher 2 authoritative production-entry GW2 build observation' {
 
     It 'replaces prior authorization with Pending when the official build changes' {
         $case = New-TestProductionEntryPatcher2Case -Name 'entry-changed-build'
-        Write-GW2CitadelPatcher2State -Path $case.StatePath -Decisions (New-TestPatcher2Decisions -GameBuild '170001' -Compatible) | Out-Null
+        Write-RabbitRunCompanionPatcher2State -Path $case.StatePath -Decisions (New-TestPatcher2Decisions -GameBuild '170001' -Compatible) | Out-Null
         Mock Invoke-RestMethod { [pscustomobject]@{ id = 170002 } }
 
         Invoke-TestProductionEntryPatcher2Check -Case $case
@@ -1421,7 +1421,7 @@ Describe 'Patcher 2 authoritative production-entry GW2 build observation' {
 
     It 'fails closed without stale authorization when the official response is malformed' {
         $case = New-TestProductionEntryPatcher2Case -Name 'entry-malformed-build'
-        Write-GW2CitadelPatcher2State -Path $case.StatePath -Decisions (New-TestPatcher2Decisions -GameBuild '170001' -Compatible) | Out-Null
+        Write-RabbitRunCompanionPatcher2State -Path $case.StatePath -Decisions (New-TestPatcher2Decisions -GameBuild '170001' -Compatible) | Out-Null
         Mock Invoke-RestMethod { [pscustomobject]@{ id = '1, 0, 0, 1' } }
 
         Invoke-TestProductionEntryPatcher2Check -Case $case
@@ -1435,7 +1435,7 @@ Describe 'Patcher 2 authoritative production-entry GW2 build observation' {
 
     It 'fails closed without stale authorization when the official build endpoint is offline' {
         $case = New-TestProductionEntryPatcher2Case -Name 'entry-offline-build'
-        Write-GW2CitadelPatcher2State -Path $case.StatePath -Decisions (New-TestPatcher2Decisions -GameBuild '170001' -Compatible) | Out-Null
+        Write-RabbitRunCompanionPatcher2State -Path $case.StatePath -Decisions (New-TestPatcher2Decisions -GameBuild '170001' -Compatible) | Out-Null
         Mock Invoke-RestMethod { throw 'simulated official build endpoint outage' }
 
         Invoke-TestProductionEntryPatcher2Check -Case $case
@@ -1449,7 +1449,7 @@ Describe 'Patcher 2 authoritative production-entry GW2 build observation' {
 
     It 'keeps same-build authorization unchanged across repeated production-entry checks' {
         $case = New-TestProductionEntryPatcher2Case -Name 'entry-same-build-periodic'
-        Write-GW2CitadelPatcher2State -Path $case.StatePath -Decisions (New-TestPatcher2Decisions -GameBuild '170001' -Compatible) | Out-Null
+        Write-RabbitRunCompanionPatcher2State -Path $case.StatePath -Decisions (New-TestPatcher2Decisions -GameBuild '170001' -Compatible) | Out-Null
         Mock Invoke-RestMethod { [pscustomobject]@{ id = 170001 } }
 
         Invoke-TestProductionEntryPatcher2Check -Case $case
@@ -1465,13 +1465,13 @@ Describe 'Patcher 2 authoritative production-entry GW2 build observation' {
 
 Describe 'Visible marker preview manifest trust boundary' {
     It 'accepts release feeds from the studio and rejects the former publisher path' {
-        $feedPath = 'GW2Citadel/releases/latest/download/GW2Citadel-visible-marker-preview.json'
-        (Test-GW2CitadelRepositoryUrl -Url "https://github.com/Silly-Rabbit-Games-Studio/$feedPath") | Should Be $true
-        (Test-GW2CitadelRepositoryUrl -Url "https://github.com/gameforgecollective/$feedPath") | Should Be $false
+        $feedPath = 'RabbitRunCompanion/releases/latest/download/RabbitRunCompanion-visible-marker-preview.json'
+        (Test-RabbitRunCompanionRepositoryUrl -Url "https://github.com/Silly-Rabbit-Games-Studio/$feedPath") | Should Be $true
+        (Test-RabbitRunCompanionRepositoryUrl -Url "https://github.com/gameforgecollective/$feedPath") | Should Be $false
     }
 
     It 'loads as a library from an arbitrary caller directory' {
-        $command = ". '$repairScript' -LibraryMode; if (-not (Get-Command Test-GW2CitadelManifest -ErrorAction SilentlyContinue)) { exit 9 }"
+        $command = ". '$repairScript' -LibraryMode; if (-not (Get-Command Test-RabbitRunCompanionManifest -ErrorAction SilentlyContinue)) { exit 9 }"
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -Command $command
 
         $LASTEXITCODE | Should Be 0
@@ -1480,8 +1480,8 @@ Describe 'Visible marker preview manifest trust boundary' {
     It 'accepts only the fixed Silly Rabbit Games Studio repository and 64-character artifact hashes' {
         $manifest = New-TestStudioManifest -Path $previewManifestPath
 
-        (Test-GW2CitadelManifest -Manifest $manifest) | Should Be $true
-        $manifest.repositoryOrigin | Should Be 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel'
+        (Test-RabbitRunCompanionManifest -Manifest $manifest) | Should Be $true
+        $manifest.repositoryOrigin | Should Be 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion'
         foreach ($artifact in $manifest.release.artifacts) {
             $artifact.sha256 | Should Match '^[A-Fa-f0-9]{64}$'
         }
@@ -1491,34 +1491,34 @@ Describe 'Visible marker preview manifest trust boundary' {
         $manifest = New-TestStudioManifest -Path $previewManifestPath
         $manifest.release.downloadUrl = 'https://example.invalid/owned.zip'
 
-        { Assert-GW2CitadelManifest -Manifest $manifest } | Should Throw
+        { Assert-RabbitRunCompanionManifest -Manifest $manifest } | Should Throw
     }
 
     It 'rejects a GitHub lookalike origin and malformed hashes' {
         $manifest = New-TestStudioManifest -Path $previewManifestPath
-        $manifest.repositoryOrigin = 'https://github.com.evil.invalid/Silly-Rabbit-Games-Studio/GW2Citadel'
+        $manifest.repositoryOrigin = 'https://github.com.evil.invalid/Silly-Rabbit-Games-Studio/RabbitRunCompanion'
         $manifest.release.artifacts[0].sha256 = 'abc'
 
-        (Test-GW2CitadelManifest -Manifest $manifest) | Should Be $false
+        (Test-RabbitRunCompanionManifest -Manifest $manifest) | Should Be $false
     }
 
     It 'rejects nonstandard HTTPS ports even on the exact GitHub host and path' {
         $manifest = New-TestStudioManifest -Path $previewManifestPath
-        $manifest.updateFeedUrl = 'https://github.com:444/Silly-Rabbit-Games-Studio/GW2Citadel/releases/latest/download/manifest.json'
+        $manifest.updateFeedUrl = 'https://github.com:444/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/latest/download/manifest.json'
 
-        (Test-GW2CitadelManifest -Manifest $manifest) | Should Be $false
-        (Test-GW2CitadelRepositoryUrl -Url 'https://github.com:444/Silly-Rabbit-Games-Studio/GW2Citadel/releases') | Should Be $false
+        (Test-RabbitRunCompanionManifest -Manifest $manifest) | Should Be $false
+        (Test-RabbitRunCompanionRepositoryUrl -Url 'https://github.com:444/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases') | Should Be $false
     }
 
     It 'verifies the detached signature with the pinned preview public key and rejects tampering' {
         $original = Copy-TestSignedCheckoutManifest -Path $previewManifestPath -DestinationRoot $TestDrive
         $signaturePath = "$original.sig"
-        (Test-GW2CitadelManifestSignature -ManifestPath $original -SignaturePath $signaturePath -PublicKeyPath $publicSigningKeyPath) | Should Be $true
+        (Test-RabbitRunCompanionManifestSignature -ManifestPath $original -SignaturePath $signaturePath -PublicKeyPath $publicSigningKeyPath) | Should Be $true
 
         $tampered = Join-Path $TestDrive 'tampered-manifest.json'
         [IO.File]::WriteAllBytes($tampered, [IO.File]::ReadAllBytes($original) + [byte[]](32))
-        { Assert-GW2CitadelManifestSignature -ManifestPath $tampered -SignaturePath $signaturePath -PublicKeyPath $publicSigningKeyPath } | Should Throw
-        { Get-GW2CitadelVerifiedManifest -ManifestPath $previewManifestPath -SignaturePath (Join-Path $TestDrive 'missing.sig') -PublicKeyPath $publicSigningKeyPath } | Should Throw
+        { Assert-RabbitRunCompanionManifestSignature -ManifestPath $tampered -SignaturePath $signaturePath -PublicKeyPath $publicSigningKeyPath } | Should Throw
+        { Get-RabbitRunCompanionVerifiedManifest -ManifestPath $previewManifestPath -SignaturePath (Join-Path $TestDrive 'missing.sig') -PublicKeyPath $publicSigningKeyPath } | Should Throw
     }
 
     It 'accepts only safe manifest-defined target scopes and relative paths for all eight components' {
@@ -1527,7 +1527,7 @@ Describe 'Visible marker preview manifest trust boundary' {
         $targets = @{
             arcDPS = @('game', 'd3d11.dll'); bridge = @('game', 'arcdps_bridge.dll')
             healing = @('game', 'bin64\healing.dll'); boon = @('game', 'bin64\boon.dll')
-            extras = @('game', 'bin64\extras.dll'); citadelClient = @('install', 'GW2Citadel.dll')
+            extras = @('game', 'bin64\extras.dll'); companionClient = @('install', 'RabbitRunCompanion.dll')
             recognitionData = @('data', 'marker-cache\recognition\approved.bin'); cacheSchema = @('data', 'marker-cache\cache-schema.json')
         }
         foreach ($component in $set.components) {
@@ -1535,10 +1535,10 @@ Describe 'Visible marker preview manifest trust boundary' {
             $component | Add-Member -NotePropertyName relativePath -NotePropertyValue $targets[$component.name][1]
         }
         $manifest.compatibilitySets = @($set)
-        (Test-GW2CitadelManifest -Manifest $manifest) | Should Be $true
+        (Test-RabbitRunCompanionManifest -Manifest $manifest) | Should Be $true
 
         ($set.components | Where-Object name -eq 'healing').relativePath = '..\outside.dll'
-        (Test-GW2CitadelManifest -Manifest $manifest) | Should Be $false
+        (Test-RabbitRunCompanionManifest -Manifest $manifest) | Should Be $false
     }
 
     It 'matches the local preview ZIP digest and validates every extracted package file' -Skip:$LegacySignedPreviewUnavailable {
@@ -1551,19 +1551,19 @@ Describe 'Visible marker preview manifest trust boundary' {
         (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash | Should Be $artifact.sha256
         Expand-Archive -LiteralPath $archive -DestinationPath $extract
         $fileManifest = Get-Content -LiteralPath (Join-Path $extract 'preview-files.sha256.json') -Raw | ConvertFrom-Json
-        (Test-GW2CitadelPackageFiles -ExtractedRoot $extract -FileManifest $fileManifest) | Should Be $true
-        (Test-Path -LiteralPath (Join-Path $extract 'GW2Citadel.exe') -PathType Leaf) | Should Be $true
-        (Test-Path -LiteralPath (Join-Path $extract 'GW2Citadel-Self-Repair.ps1') -PathType Leaf) | Should Be $true
+        (Test-RabbitRunCompanionPackageFiles -ExtractedRoot $extract -FileManifest $fileManifest) | Should Be $true
+        (Test-Path -LiteralPath (Join-Path $extract 'RabbitRunCompanion.exe') -PathType Leaf) | Should Be $true
+        (Test-Path -LiteralPath (Join-Path $extract 'RabbitRunCompanion-Self-Repair.ps1') -PathType Leaf) | Should Be $true
     }
 
     It 'binds the requested package version into the published assembly informational version' {
         $version = '0.2.0-preview.77'
         $publish = Join-Path $TestDrive 'version-publish'
-        & dotnet publish (Join-Path $repoRoot 'src\GW2Citadel\GW2Citadel.csproj') -c Release -r win-x64 --self-contained false -o $publish --nologo "/p:Version=$version" "/p:InformationalVersion=$version" | Out-Null
+        & dotnet publish (Join-Path $repoRoot 'src\RabbitRunCompanion\RabbitRunCompanion.csproj') -c Release -r win-x64 --self-contained false -o $publish --nologo "/p:Version=$version" "/p:InformationalVersion=$version" | Out-Null
         $LASTEXITCODE | Should Be 0
 
-        { Assert-GW2CitadelBinaryInformationalVersion -AssemblyPath (Join-Path $publish 'GW2Citadel.dll') -ExpectedVersion $version } | Should Not Throw
-        { Assert-GW2CitadelBinaryInformationalVersion -AssemblyPath (Join-Path $publish 'GW2Citadel.dll') -ExpectedVersion '0.2.0-preview.76' } | Should Throw
+        { Assert-RabbitRunCompanionBinaryInformationalVersion -AssemblyPath (Join-Path $publish 'RabbitRunCompanion.dll') -ExpectedVersion $version } | Should Not Throw
+        { Assert-RabbitRunCompanionBinaryInformationalVersion -AssemblyPath (Join-Path $publish 'RabbitRunCompanion.dll') -ExpectedVersion '0.2.0-preview.76' } | Should Throw
     }
 
     It 'rejects path-shaped versions before cleaning any artifact directory' {
@@ -1601,7 +1601,7 @@ Describe 'Visible marker preview manifest trust boundary' {
             New-Item -ItemType Junction -Path (Join-Path $artifactRoot $parentName) -Target $externalRoot | Out-Null
 
             $version = '0.2.0-preview.77'
-            $cleanupLeaf = if ($parentName -ceq 'publish') { $version } else { "GW2Citadel-Visible-Marker-Mirror-v$version" }
+            $cleanupLeaf = if ($parentName -ceq 'publish') { $version } else { "RabbitRunCompanion-Visible-Marker-Mirror-v$version" }
             $sentinel = Join-Path (Join-Path $externalRoot $cleanupLeaf) 'keep.txt'
             New-Item -ItemType Directory -Path (Split-Path -Parent $sentinel) -Force | Out-Null
             Set-Content -LiteralPath $sentinel -Value 'keep external'
@@ -1622,7 +1622,7 @@ Describe 'Visible marker preview manifest trust boundary' {
 Describe 'Updater scheduler and staging' {
     It 'checks at startup and schedules the next check exactly twenty minutes later' {
         $now = [datetimeoffset]'2026-08-09T12:00:00-05:00'
-        $schedule = New-GW2CitadelUpdateSchedule -Now $now
+        $schedule = New-RabbitRunCompanionUpdateSchedule -Now $now
 
         $schedule.StartupCheckDue | Should Be $true
         $schedule.Interval | Should Be ([timespan]::FromMinutes(20))
@@ -1631,9 +1631,9 @@ Describe 'Updater scheduler and staging' {
 
     It 'uses a real single-flight lock so overlapping checks cannot start' {
         $lockPath = Join-Path $TestDrive 'update.lock'
-        $first = Enter-GW2CitadelUpdateLock -LockPath $lockPath
+        $first = Enter-RabbitRunCompanionUpdateLock -LockPath $lockPath
         try {
-            $second = Enter-GW2CitadelUpdateLock -LockPath $lockPath
+            $second = Enter-RabbitRunCompanionUpdateLock -LockPath $lockPath
             $second | Should BeNullOrEmpty
         }
         finally {
@@ -1649,7 +1649,7 @@ Describe 'Updater scheduler and staging' {
             [datetimeoffset]'2026-08-09T12:07:00Z',
             [datetimeoffset]'2026-08-09T12:20:00Z'
         )
-        Start-GW2CitadelUpdateScheduler -MaximumChecks 2 -CheckAction { $script:checkCount++ } -WaitAction { param($duration) $script:waits += $duration } -ClockAction {
+        Start-RabbitRunCompanionUpdateScheduler -MaximumChecks 2 -CheckAction { $script:checkCount++ } -WaitAction { param($duration) $script:waits += $duration } -ClockAction {
             $value = $script:clockValues[0]
             $script:clockValues = @($script:clockValues | Select-Object -Skip 1)
             return $value
@@ -1666,12 +1666,12 @@ Describe 'Updater scheduler and staging' {
         $sha = (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash
         $release = [pscustomobject]@{
             version = '0.2.0-preview.4'
-            downloadUrl = 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/v0.2.0-preview.4/GW2Citadel-preview.zip'
-            artifacts = @([pscustomobject]@{ name = 'GW2Citadel-preview.zip'; sha256 = $sha })
+            downloadUrl = 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/v0.2.0-preview.4/RabbitRunCompanion-preview.zip'
+            artifacts = @([pscustomobject]@{ name = 'RabbitRunCompanion-preview.zip'; sha256 = $sha })
         }
         $download = { param($uri, $destination) Copy-Item -LiteralPath $source -Destination $destination }
 
-        $result = Stage-GW2CitadelPackage -CurrentVersion '0.2.0-preview.3' -Release $release -StagingRoot (Join-Path $TestDrive 'stage') -DownloadAction $download
+        $result = Stage-RabbitRunCompanionPackage -CurrentVersion '0.2.0-preview.3' -Release $release -StagingRoot (Join-Path $TestDrive 'stage') -DownloadAction $download
 
         $result.Status | Should Be 'Staged'
         (Test-Path -LiteralPath $result.PackagePath) | Should Be $true
@@ -1681,11 +1681,11 @@ Describe 'Updater scheduler and staging' {
     It 'does not stage the current or an older version' {
         $release = [pscustomobject]@{
             version = '0.2.0-preview.3'
-            downloadUrl = 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/v0.2.0-preview.3/GW2Citadel-preview.zip'
-            artifacts = @([pscustomobject]@{ name = 'GW2Citadel-preview.zip'; sha256 = ('A' * 64) })
+            downloadUrl = 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/v0.2.0-preview.3/RabbitRunCompanion-preview.zip'
+            artifacts = @([pscustomobject]@{ name = 'RabbitRunCompanion-preview.zip'; sha256 = ('A' * 64) })
         }
 
-        $result = Stage-GW2CitadelPackage -CurrentVersion '0.2.0-preview.3' -Release $release -StagingRoot (Join-Path $TestDrive 'stage-same') -DownloadAction { throw 'must not download' }
+        $result = Stage-RabbitRunCompanionPackage -CurrentVersion '0.2.0-preview.3' -Release $release -StagingRoot (Join-Path $TestDrive 'stage-same') -DownloadAction { throw 'must not download' }
 
         $result.Status | Should Be 'Current'
         (Test-Path -LiteralPath (Join-Path $TestDrive 'stage-same')) | Should Be $false
@@ -1695,18 +1695,18 @@ Describe 'Updater scheduler and staging' {
         $install = Join-Path $TestDrive 'install-network'
         $stage = Join-Path $TestDrive 'stage-network'
         New-Item -ItemType Directory -Path $install, $stage | Out-Null
-        Set-Content -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Value 'current'
+        Set-Content -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Value 'current'
         Set-Content -LiteralPath (Join-Path $stage 'keep.txt') -Value 'prior'
-        $before = (Get-FileHash -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Algorithm SHA256).Hash
+        $before = (Get-FileHash -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Algorithm SHA256).Hash
         $release = [pscustomobject]@{
             version = '0.2.0-preview.4'
-            downloadUrl = 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/v0.2.0-preview.4/GW2Citadel-preview.zip'
-            artifacts = @([pscustomobject]@{ name = 'GW2Citadel-preview.zip'; sha256 = ('A' * 64) })
+            downloadUrl = 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/v0.2.0-preview.4/RabbitRunCompanion-preview.zip'
+            artifacts = @([pscustomobject]@{ name = 'RabbitRunCompanion-preview.zip'; sha256 = ('A' * 64) })
         }
 
-        { Stage-GW2CitadelPackage -CurrentVersion '0.2.0-preview.3' -Release $release -StagingRoot $stage -DownloadAction { throw 'offline' } } | Should Throw
+        { Stage-RabbitRunCompanionPackage -CurrentVersion '0.2.0-preview.3' -Release $release -StagingRoot $stage -DownloadAction { throw 'offline' } } | Should Throw
 
-        (Get-FileHash -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Algorithm SHA256).Hash | Should Be $before
+        (Get-FileHash -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Algorithm SHA256).Hash | Should Be $before
         (Get-Content -LiteralPath (Join-Path $stage 'keep.txt') -Raw).Trim() | Should Be 'prior'
     }
 
@@ -1716,25 +1716,25 @@ Describe 'Updater scheduler and staging' {
         $install = Join-Path $TestDrive 'install-hash'
         $stage = Join-Path $TestDrive 'stage-hash'
         New-Item -ItemType Directory -Path $install | Out-Null
-        Set-Content -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Value 'current'
-        $before = (Get-FileHash -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Algorithm SHA256).Hash
+        Set-Content -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Value 'current'
+        $before = (Get-FileHash -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Algorithm SHA256).Hash
         $release = [pscustomobject]@{
             version = '0.2.0-preview.4'
-            downloadUrl = 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/v0.2.0-preview.4/GW2Citadel-preview.zip'
-            artifacts = @([pscustomobject]@{ name = 'GW2Citadel-preview.zip'; sha256 = ('A' * 64) })
+            downloadUrl = 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/v0.2.0-preview.4/RabbitRunCompanion-preview.zip'
+            artifacts = @([pscustomobject]@{ name = 'RabbitRunCompanion-preview.zip'; sha256 = ('A' * 64) })
         }
         $download = { param($uri, $destination) Copy-Item -LiteralPath $source -Destination $destination }
 
-        { Stage-GW2CitadelPackage -CurrentVersion '0.2.0-preview.3' -Release $release -StagingRoot $stage -DownloadAction $download } | Should Throw
+        { Stage-RabbitRunCompanionPackage -CurrentVersion '0.2.0-preview.3' -Release $release -StagingRoot $stage -DownloadAction $download } | Should Throw
 
-        (Get-FileHash -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Algorithm SHA256).Hash | Should Be $before
+        (Get-FileHash -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Algorithm SHA256).Hash | Should Be $before
         (Get-ChildItem -LiteralPath $stage -File -ErrorAction SilentlyContinue).Count | Should Be 0
     }
 
-    It 'refuses install while Guild Wars 2 or GW2Citadel is active' {
-        { Assert-GW2CitadelInstallAllowed -RunningProcessNames @('Gw2-64') } | Should Throw
-        { Assert-GW2CitadelInstallAllowed -RunningProcessNames @('GW2Citadel') } | Should Throw
-        { Assert-GW2CitadelInstallAllowed -RunningProcessNames @() } | Should Not Throw
+    It 'refuses install while Guild Wars 2 or RabbitRunCompanion is active' {
+        { Assert-RabbitRunCompanionInstallAllowed -RunningProcessNames @('Gw2-64') } | Should Throw
+        { Assert-RabbitRunCompanionInstallAllowed -RunningProcessNames @('RabbitRunCompanion') } | Should Throw
+        { Assert-RabbitRunCompanionInstallAllowed -RunningProcessNames @() } | Should Not Throw
     }
 
     It 'installs an extracted hash-verified package with a recoverable backup and cache repair' -Skip:$LegacySignedPreviewUnavailable {
@@ -1749,10 +1749,10 @@ Describe 'Updater scheduler and staging' {
         Set-Content -LiteralPath (Join-Path $dataRoot 'marker-cache\cache-schema.json') -Value '{"schemaVersion":0}'
         Set-Content -LiteralPath (Join-Path $dataRoot 'marker-cache\recognition\old.bin') -Value 'old cache'
 
-        $result = Install-GW2CitadelStagedPackage -PackagePath $archive -ExpectedPackageSha256 $artifact.sha256 -InstallRoot $install -BackupRoot $backupRoot -DataRoot $dataRoot -RunningProcessNames @()
+        $result = Install-RabbitRunCompanionStagedPackage -PackagePath $archive -ExpectedPackageSha256 $artifact.sha256 -InstallRoot $install -BackupRoot $backupRoot -DataRoot $dataRoot -RunningProcessNames @()
 
         $result.Status | Should Be 'Installed'
-        (Test-Path -LiteralPath (Join-Path $install 'GW2Citadel.exe') -PathType Leaf) | Should Be $true
+        (Test-Path -LiteralPath (Join-Path $install 'RabbitRunCompanion.exe') -PathType Leaf) | Should Be $true
         (Get-Content -LiteralPath (Join-Path $result.BackupPath 'README.md') -Raw).Trim() | Should Be 'old readme'
         ((Get-Content -LiteralPath (Join-Path $dataRoot 'marker-cache\cache-schema.json') -Raw | ConvertFrom-Json).schemaVersion) | Should Be 1
         (Test-Path -LiteralPath (Join-Path $dataRoot 'marker-cache\recognition\old.bin')) | Should Be $false
@@ -1762,29 +1762,29 @@ Describe 'Updater scheduler and staging' {
         $payload = Join-Path $TestDrive 'rollback-payload'
         $install = Join-Path $TestDrive 'rollback-install'
         New-Item -ItemType Directory -Path $payload, $install -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $payload 'GW2Citadel.dll') -Value 'new dll'
-        Set-Content -LiteralPath (Join-Path $payload 'GW2Citadel.exe') -Value 'new exe'
+        Set-Content -LiteralPath (Join-Path $payload 'RabbitRunCompanion.dll') -Value 'new dll'
+        Set-Content -LiteralPath (Join-Path $payload 'RabbitRunCompanion.exe') -Value 'new exe'
         $files = @(
-            [ordered]@{ path = 'GW2Citadel.dll'; sha256 = (Get-FileHash -LiteralPath (Join-Path $payload 'GW2Citadel.dll') -Algorithm SHA256).Hash },
-            [ordered]@{ path = 'GW2Citadel.exe'; sha256 = (Get-FileHash -LiteralPath (Join-Path $payload 'GW2Citadel.exe') -Algorithm SHA256).Hash }
+            [ordered]@{ path = 'RabbitRunCompanion.dll'; sha256 = (Get-FileHash -LiteralPath (Join-Path $payload 'RabbitRunCompanion.dll') -Algorithm SHA256).Hash },
+            [ordered]@{ path = 'RabbitRunCompanion.exe'; sha256 = (Get-FileHash -LiteralPath (Join-Path $payload 'RabbitRunCompanion.exe') -Algorithm SHA256).Hash }
         )
         [ordered]@{ schemaVersion = 1; files = $files; cacheSchema = [ordered]@{ version = 1; disposablePaths = @('marker-cache\recognition', 'marker-cache\frames') } } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $payload 'preview-files.sha256.json') -Encoding UTF8
         $archive = Join-Path $TestDrive 'rollback.zip'
         Compress-Archive -Path (Join-Path $payload '*') -DestinationPath $archive
         $archiveHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
-        Set-Content -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Value 'old dll'
-        Set-Content -LiteralPath (Join-Path $install 'GW2Citadel.exe') -Value 'old exe'
-        $oldDllHash = (Get-FileHash -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Algorithm SHA256).Hash
-        $locked = [IO.File]::Open((Join-Path $install 'GW2Citadel.exe'), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+        Set-Content -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Value 'old dll'
+        Set-Content -LiteralPath (Join-Path $install 'RabbitRunCompanion.exe') -Value 'old exe'
+        $oldDllHash = (Get-FileHash -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Algorithm SHA256).Hash
+        $locked = [IO.File]::Open((Join-Path $install 'RabbitRunCompanion.exe'), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
         try {
-            { Install-GW2CitadelStagedPackage -PackagePath $archive -ExpectedPackageSha256 $archiveHash -InstallRoot $install -BackupRoot (Join-Path $TestDrive 'rollback-backups') -RunningProcessNames @() } | Should Throw
+            { Install-RabbitRunCompanionStagedPackage -PackagePath $archive -ExpectedPackageSha256 $archiveHash -InstallRoot $install -BackupRoot (Join-Path $TestDrive 'rollback-backups') -RunningProcessNames @() } | Should Throw
         }
         finally { $locked.Dispose() }
 
-        (Get-FileHash -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Algorithm SHA256).Hash | Should Be $oldDllHash
+        (Get-FileHash -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Algorithm SHA256).Hash | Should Be $oldDllHash
     }
 
-    It 'installs a pending Citadel plan only in a closed-process window' -Skip:$LegacySignedPreviewUnavailable {
+    It 'installs a pending Rabbit Run Companion plan only in a closed-process window' -Skip:$LegacySignedPreviewUnavailable {
         $manifest = New-TestStudioManifest -Path $previewManifestPath
         $artifact = $manifest.release.artifacts[0]
         $archive = Join-Path $repoRoot $artifact.localPath
@@ -1795,8 +1795,8 @@ Describe 'Updater scheduler and staging' {
             version = $manifest.release.version
         } | ConvertTo-Json | Set-Content -LiteralPath $plan -Encoding UTF8
 
-        { Install-GW2CitadelPendingUpdate -PendingPlanPath $plan -CurrentVersion '0.2.0-preview.4' -InstallRoot (Join-Path $TestDrive 'pending-refused') -RunningProcessNames @('GW2Citadel') } | Should Throw
-        { Install-GW2CitadelPendingUpdate -PendingPlanPath $plan -CurrentVersion '0.2.0-preview.4' -InstallRoot (Join-Path $TestDrive 'pending-unsigned') -RunningProcessNames @() } | Should Throw
+        { Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $plan -CurrentVersion '0.2.0-preview.4' -InstallRoot (Join-Path $TestDrive 'pending-refused') -RunningProcessNames @('RabbitRunCompanion') } | Should Throw
+        { Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $plan -CurrentVersion '0.2.0-preview.4' -InstallRoot (Join-Path $TestDrive 'pending-unsigned') -RunningProcessNames @() } | Should Throw
         [ordered]@{
             packagePath = $archive
             packageSha256 = $artifact.sha256
@@ -1805,8 +1805,8 @@ Describe 'Updater scheduler and staging' {
             signaturePath = "$previewManifestPath.sig"
             providerEntries = @()
         } | ConvertTo-Json | Set-Content -LiteralPath $plan -Encoding UTF8
-        { Install-GW2CitadelPendingUpdate -PendingPlanPath $plan -CurrentVersion $manifest.release.version -InstallRoot (Join-Path $TestDrive 'pending-downgrade') -DataRoot (Join-Path $TestDrive 'pending-data') -RunningProcessNames @() } | Should Throw
-        $result = Install-GW2CitadelPendingUpdate -PendingPlanPath $plan -CurrentVersion '0.2.0-preview.4' -InstallRoot (Join-Path $TestDrive 'pending-install') -DataRoot (Join-Path $TestDrive 'pending-data') -RunningProcessNames @()
+        { Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $plan -CurrentVersion $manifest.release.version -InstallRoot (Join-Path $TestDrive 'pending-downgrade') -DataRoot (Join-Path $TestDrive 'pending-data') -RunningProcessNames @() } | Should Throw
+        $result = Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $plan -CurrentVersion '0.2.0-preview.4' -InstallRoot (Join-Path $TestDrive 'pending-install') -DataRoot (Join-Path $TestDrive 'pending-data') -RunningProcessNames @()
 
         $result.Status | Should Be 'Installed'
         (Test-Path -LiteralPath $plan) | Should Be $false
@@ -1831,7 +1831,7 @@ Describe 'Updater scheduler and staging' {
             providerEntries = @([ordered]@{ name = 'bridge'; stagedPath = $staged; targetPath = $target; sha256 = (Get-FileHash $staged -Algorithm SHA256).Hash })
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $plan -Encoding UTF8
 
-        { Install-GW2CitadelPendingUpdate -PendingPlanPath $plan -CurrentVersion '0.2.0-preview.5' -InstallRoot (Join-Path $TestDrive 'pending-auth-install') -DataRoot (Join-Path $TestDrive 'pending-auth-data') -RunningProcessNames @() } | Should Throw
+        { Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $plan -CurrentVersion '0.2.0-preview.5' -InstallRoot (Join-Path $TestDrive 'pending-auth-install') -DataRoot (Join-Path $TestDrive 'pending-auth-data') -RunningProcessNames @() } | Should Throw
         (Test-Path -LiteralPath $target) | Should Be $false
     }
 
@@ -1850,7 +1850,7 @@ Describe 'Updater scheduler and staging' {
         )
         $locked = [IO.File]::Open((Join-Path $targets 'healing.dll'), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
         try {
-            { Install-GW2CitadelProviderSet -Entries $entries -BackupRoot (Join-Path $TestDrive 'provider-backups') -RunningProcessNames @() } | Should Throw
+            { Install-RabbitRunCompanionProviderSet -Entries $entries -BackupRoot (Join-Path $TestDrive 'provider-backups') -RunningProcessNames @() } | Should Throw
         }
         finally { $locked.Dispose() }
 
@@ -1858,18 +1858,18 @@ Describe 'Updater scheduler and staging' {
     }
 
     It 'rolls back app and provider files together and keeps a failed pending plan retryable' {
-        Mock Assert-GW2CitadelPendingAuthorization { return $null }
+        Mock Assert-RabbitRunCompanionPendingAuthorization { return $null }
         $payload = Join-Path $TestDrive 'combined-payload'
         $install = Join-Path $TestDrive 'combined-install'
         $providers = Join-Path $TestDrive 'combined-providers'
         $stagedProviders = Join-Path $TestDrive 'combined-staged-providers'
         New-Item -ItemType Directory -Path $payload, $install, $providers, $stagedProviders -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $payload 'GW2Citadel.dll') -Value 'new application'
-        $files = @([ordered]@{ path = 'GW2Citadel.dll'; sha256 = (Get-FileHash (Join-Path $payload 'GW2Citadel.dll') -Algorithm SHA256).Hash })
+        Set-Content -LiteralPath (Join-Path $payload 'RabbitRunCompanion.dll') -Value 'new application'
+        $files = @([ordered]@{ path = 'RabbitRunCompanion.dll'; sha256 = (Get-FileHash (Join-Path $payload 'RabbitRunCompanion.dll') -Algorithm SHA256).Hash })
         [ordered]@{ schemaVersion = 1; files = $files } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $payload 'preview-files.sha256.json') -Encoding UTF8
         $archive = Join-Path $TestDrive 'combined.zip'
         Compress-Archive -Path (Join-Path $payload '*') -DestinationPath $archive
-        Set-Content -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Value 'old application'
+        Set-Content -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Value 'old application'
         Set-Content -LiteralPath (Join-Path $providers 'bridge.dll') -Value 'old bridge'
         Set-Content -LiteralPath (Join-Path $providers 'healing.dll') -Value 'old healing'
         Set-Content -LiteralPath (Join-Path $stagedProviders 'bridge.dll') -Value 'new bridge'
@@ -1892,19 +1892,19 @@ Describe 'Updater scheduler and staging' {
 
         $locked = [IO.File]::Open((Join-Path $providers 'healing.dll'), [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
         try {
-            { Install-GW2CitadelPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.4' -InstallRoot $install -DataRoot $dataRoot -RunningProcessNames @() } | Should Throw
+            { Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.4' -InstallRoot $install -DataRoot $dataRoot -RunningProcessNames @() } | Should Throw
         }
         finally { $locked.Dispose() }
 
-        (Get-Content -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Raw).Trim() | Should Be 'old application'
+        (Get-Content -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Raw).Trim() | Should Be 'old application'
         (Get-Content -LiteralPath (Join-Path $providers 'bridge.dll') -Raw).Trim() | Should Be 'old bridge'
         ((Get-Content -LiteralPath (Join-Path $dataRoot 'marker-cache\cache-schema.json') -Raw | ConvertFrom-Json).schemaVersion) | Should Be 0
         (Get-Content -LiteralPath (Join-Path $dataRoot 'marker-cache\recognition\old.bin') -Raw).Trim() | Should Be 'old cache'
         (Test-Path -LiteralPath $planPath -PathType Leaf) | Should Be $true
         (Test-Path -LiteralPath (Join-Path $TestDrive 'arc-observation-state.json')) | Should Be $false
-        $retry = Install-GW2CitadelPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.4' -InstallRoot $install -DataRoot $dataRoot -RunningProcessNames @()
+        $retry = Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.4' -InstallRoot $install -DataRoot $dataRoot -RunningProcessNames @()
         $retry.Status | Should Be 'Installed'
-        (Get-Content -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Raw).Trim() | Should Be 'new application'
+        (Get-Content -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Raw).Trim() | Should Be 'new application'
         (Get-Content -LiteralPath (Join-Path $providers 'bridge.dll') -Raw).Trim() | Should Be 'new bridge'
         (Test-Path -LiteralPath $planPath) | Should Be $false
         $installedState = Get-Content -LiteralPath (Join-Path $TestDrive 'arc-observation-state.json') -Raw | ConvertFrom-Json
@@ -1913,19 +1913,19 @@ Describe 'Updater scheduler and staging' {
     }
 
     It 'restores cache schema and disposable cache when failure happens after package cache repair' {
-        Mock Assert-GW2CitadelPendingAuthorization { return $null }
-        Mock Install-GW2CitadelProviderSet { throw 'injected provider failure after package install' }
+        Mock Assert-RabbitRunCompanionPendingAuthorization { return $null }
+        Mock Install-RabbitRunCompanionProviderSet { throw 'injected provider failure after package install' }
         $payload = Join-Path $TestDrive 'cache-rollback-payload'
         $install = Join-Path $TestDrive 'cache-rollback-install'
         $dataRoot = Join-Path $TestDrive 'cache-rollback-data'
         $stagedProvider = Join-Path $TestDrive 'cache-rollback-provider.dll'
         New-Item -ItemType Directory -Path $payload, $install, (Join-Path $dataRoot 'marker-cache\recognition') -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $payload 'GW2Citadel.dll') -Value 'new application'
-        $files = @([ordered]@{ path = 'GW2Citadel.dll'; sha256 = (Get-FileHash (Join-Path $payload 'GW2Citadel.dll') -Algorithm SHA256).Hash })
+        Set-Content -LiteralPath (Join-Path $payload 'RabbitRunCompanion.dll') -Value 'new application'
+        $files = @([ordered]@{ path = 'RabbitRunCompanion.dll'; sha256 = (Get-FileHash (Join-Path $payload 'RabbitRunCompanion.dll') -Algorithm SHA256).Hash })
         [ordered]@{ schemaVersion = 1; files = $files; cacheSchema = [ordered]@{ version = 1; disposablePaths = @('marker-cache\recognition') } } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $payload 'preview-files.sha256.json') -Encoding UTF8
         $archive = Join-Path $TestDrive 'cache-rollback.zip'
         Compress-Archive -Path (Join-Path $payload '*') -DestinationPath $archive
-        Set-Content -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Value 'old application'
+        Set-Content -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Value 'old application'
         Set-Content -LiteralPath (Join-Path $dataRoot 'marker-cache\cache-schema.json') -Value '{"schemaVersion":0}'
         Set-Content -LiteralPath (Join-Path $dataRoot 'marker-cache\recognition\old.bin') -Value 'old cache'
         Set-Content -LiteralPath $stagedProvider -Value 'new provider'
@@ -1935,9 +1935,9 @@ Describe 'Updater scheduler and staging' {
             manifestPath = 'test'; signaturePath = 'test'; providerEntries = @([ordered]@{ name = 'bridge'; stagedPath = $stagedProvider; targetPath = (Join-Path $TestDrive 'cache-rollback-target.dll'); sha256 = (Get-FileHash $stagedProvider -Algorithm SHA256).Hash })
         } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $planPath -Encoding UTF8
 
-        { Install-GW2CitadelPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.4' -InstallRoot $install -DataRoot $dataRoot -RunningProcessNames @() } | Should Throw
+        { Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.4' -InstallRoot $install -DataRoot $dataRoot -RunningProcessNames @() } | Should Throw
 
-        (Get-Content -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Raw).Trim() | Should Be 'old application'
+        (Get-Content -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Raw).Trim() | Should Be 'old application'
         ((Get-Content -LiteralPath (Join-Path $dataRoot 'marker-cache\cache-schema.json') -Raw | ConvertFrom-Json).schemaVersion) | Should Be 0
         (Get-Content -LiteralPath (Join-Path $dataRoot 'marker-cache\recognition\old.bin') -Raw).Trim() | Should Be 'old cache'
         (Test-Path -LiteralPath $planPath -PathType Leaf) | Should Be $true
@@ -1972,7 +1972,7 @@ Describe 'Crash-safe updater recovery basics' {
             )
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $journalPath -Encoding UTF8
 
-        { Recover-GW2CitadelIncompleteTransaction -JournalPath $journalPath } | Should Throw
+        { Recover-RabbitRunCompanionIncompleteTransaction -JournalPath $journalPath } | Should Throw
 
         (Get-Content -LiteralPath $firstTarget -Raw).Trim() | Should Be 'partial replacement'
         (Get-Content -LiteralPath $outsideTarget -Raw).Trim() | Should Be 'must remain untouched'
@@ -1984,13 +1984,13 @@ Describe 'Crash-safe updater recovery basics' {
         $journalPath = Join-Path $backupRoot 'active-transaction.json'
         Set-Content -LiteralPath $target -Value 'before crash'
 
-        $journal = New-GW2CitadelCoordinatedInstallJournal -Targets @($target) -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $backupRoot
+        $journal = New-RabbitRunCompanionCoordinatedInstallJournal -Targets @($target) -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $backupRoot
 
         (Test-Path -LiteralPath $journalPath -PathType Leaf) | Should Be $true
         (Get-Content -LiteralPath $journalPath -Raw | ConvertFrom-Json).status | Should Be 'Prepared'
         Set-Content -LiteralPath $target -Value 'partial mutation'
 
-        $recovery = Recover-GW2CitadelIncompleteTransaction -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $backupRoot -AuthorizedTargets @($target) -RunningProcessNames @() -ProcessIdentityAction { @() }
+        $recovery = Recover-RabbitRunCompanionIncompleteTransaction -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $backupRoot -AuthorizedTargets @($target) -RunningProcessNames @() -ProcessIdentityAction { @() }
 
         $recovery.Status | Should Be 'Recovered'
         (Get-Content -LiteralPath $target -Raw).Trim() | Should Be 'before crash'
@@ -2005,12 +2005,12 @@ Describe 'Crash-safe updater recovery basics' {
         $backupRoot = Join-Path $updaterRoot 'backups'
         $journalPath = Join-Path $backupRoot 'active-transaction.json'
         Set-Content -LiteralPath $target -Value 'before crash'
-        New-GW2CitadelCoordinatedInstallJournal -Targets @($target) -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $updaterRoot | Out-Null
+        New-RabbitRunCompanionCoordinatedInstallJournal -Targets @($target) -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $updaterRoot | Out-Null
         Set-Content -LiteralPath $target -Value 'partial mutation'
 
         $message = ''
         try {
-            Recover-GW2CitadelIncompleteTransaction -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $updaterRoot -AuthorizedTargets @($target) -RunningProcessNames @('Gw2-64') | Out-Null
+            Recover-RabbitRunCompanionIncompleteTransaction -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $updaterRoot -AuthorizedTargets @($target) -RunningProcessNames @('Gw2-64') | Out-Null
         }
         catch { $message = $_.Exception.Message }
 
@@ -2025,14 +2025,14 @@ Describe 'Crash-safe updater recovery basics' {
         $backupRoot = Join-Path $updaterRoot 'backups'
         $journalPath = Join-Path $backupRoot 'active-transaction.json'
         Set-Content -LiteralPath $target -Value 'trusted original'
-        New-GW2CitadelCoordinatedInstallJournal -Targets @($target) -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $updaterRoot | Out-Null
+        New-RabbitRunCompanionCoordinatedInstallJournal -Targets @($target) -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $updaterRoot | Out-Null
         Set-Content -LiteralPath $target -Value 'partial mutation'
         $persisted = Get-Content -LiteralPath $journalPath -Raw | ConvertFrom-Json
         Set-Content -LiteralPath $persisted.Entries[0].Backup -Value 'corrupted backup'
 
         $message = ''
         try {
-            Recover-GW2CitadelIncompleteTransaction -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $updaterRoot -AuthorizedTargets @($target) -RunningProcessNames @() -ProcessIdentityAction { @() } | Out-Null
+            Recover-RabbitRunCompanionIncompleteTransaction -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $updaterRoot -AuthorizedTargets @($target) -RunningProcessNames @() -ProcessIdentityAction { @() } | Out-Null
         }
         catch { $message = $_.Exception.Message }
 
@@ -2045,13 +2045,13 @@ Describe 'Crash-safe updater recovery basics' {
         $backupRoot = Join-Path $TestDrive 'duplicate-journal-backups'
         $journalPath = Join-Path $backupRoot 'active-transaction.json'
         Set-Content -LiteralPath $target -Value 'original'
-        $journal = New-GW2CitadelCoordinatedInstallJournal -Targets @($target) -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $backupRoot
+        $journal = New-RabbitRunCompanionCoordinatedInstallJournal -Targets @($target) -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $backupRoot
         Set-Content -LiteralPath $target -Value 'partial replacement'
         $persisted = Get-Content -LiteralPath $journalPath -Raw | ConvertFrom-Json
         $persisted.Entries = @($persisted.Entries[0], $persisted.Entries[0])
         $persisted | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $journalPath -Encoding UTF8
 
-        { Recover-GW2CitadelIncompleteTransaction -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $backupRoot } | Should Throw
+        { Recover-RabbitRunCompanionIncompleteTransaction -JournalPath $journalPath -InstallRoot $TestDrive -DataRoot (Join-Path $TestDrive 'data') -UpdaterRoot $backupRoot } | Should Throw
 
         (Get-Content -LiteralPath $target -Raw).Trim() | Should Be 'partial replacement'
     }
@@ -2064,10 +2064,10 @@ Describe 'Crash-safe updater backup-root trust boundary' {
         $updaterRoot = Join-Path $TestDrive 'backup-root-updater'
         $backupRoot = Join-Path $updaterRoot 'backups'
         $journalPath = Join-Path $backupRoot 'active-transaction.json'
-        $target = Join-Path $installRoot 'GW2Citadel.dll'
+        $target = Join-Path $installRoot 'RabbitRunCompanion.dll'
         New-Item -ItemType Directory -Path $installRoot, $dataRoot -Force | Out-Null
         Set-Content -LiteralPath $target -Value 'original'
-        New-GW2CitadelCoordinatedInstallJournal -Targets @($target) -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $installRoot -DataRoot $dataRoot -UpdaterRoot $updaterRoot | Out-Null
+        New-RabbitRunCompanionCoordinatedInstallJournal -Targets @($target) -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $installRoot -DataRoot $dataRoot -UpdaterRoot $updaterRoot | Out-Null
         Set-Content -LiteralPath $target -Value 'partial replacement'
 
         $attackerBackupRoot = Join-Path $TestDrive 'attacker-backups'
@@ -2080,7 +2080,7 @@ Describe 'Crash-safe updater backup-root trust boundary' {
         $persisted.Entries[0].Backup = $attackerBackup
         $persisted | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $journalPath -Encoding UTF8
 
-        { Recover-GW2CitadelIncompleteTransaction -JournalPath $journalPath -InstallRoot $installRoot -DataRoot $dataRoot -UpdaterRoot $updaterRoot } | Should Throw
+        { Recover-RabbitRunCompanionIncompleteTransaction -JournalPath $journalPath -InstallRoot $installRoot -DataRoot $dataRoot -UpdaterRoot $updaterRoot } | Should Throw
 
         (Get-Content -LiteralPath $target -Raw).Trim() | Should Be 'partial replacement'
     }
@@ -2105,7 +2105,7 @@ Describe 'Crash-safe updater target-root trust boundary' {
             Entries = @([ordered]@{ Target = $outside; Existed = $true; IsDirectory = $false; Backup = $backup })
         } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $journalPath -Encoding UTF8
 
-        { Recover-GW2CitadelIncompleteTransaction -JournalPath $journalPath -InstallRoot $trustedInstall -DataRoot $trustedData -UpdaterRoot $updaterRoot } | Should Throw
+        { Recover-RabbitRunCompanionIncompleteTransaction -JournalPath $journalPath -InstallRoot $trustedInstall -DataRoot $trustedData -UpdaterRoot $updaterRoot } | Should Throw
 
         (Get-Content -LiteralPath $outside -Raw).Trim() | Should Be 'keep'
     }
@@ -2116,12 +2116,12 @@ Describe 'Crash-safe updater target-root trust boundary' {
         $updaterRoot = Join-Path $TestDrive 'exact-recovery-updater'
         $backupRoot = Join-Path $updaterRoot 'backups'
         $journalPath = Join-Path $backupRoot 'active-transaction.json'
-        $authorizedTarget = Join-Path $installRoot 'GW2Citadel.dll'
+        $authorizedTarget = Join-Path $installRoot 'RabbitRunCompanion.dll'
         $protectedTarget = Join-Path $installRoot 'Gw2-64.exe'
         New-Item -ItemType Directory -Path $installRoot, $dataRoot | Out-Null
         Set-Content -LiteralPath $authorizedTarget -Value 'authorized original'
         Set-Content -LiteralPath $protectedTarget -Value 'protected bytes'
-        New-GW2CitadelCoordinatedInstallJournal -Targets @($authorizedTarget) -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $installRoot -DataRoot $dataRoot -UpdaterRoot $updaterRoot | Out-Null
+        New-RabbitRunCompanionCoordinatedInstallJournal -Targets @($authorizedTarget) -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $installRoot -DataRoot $dataRoot -UpdaterRoot $updaterRoot | Out-Null
         Set-Content -LiteralPath $authorizedTarget -Value 'partial mutation'
         $persisted = Get-Content -LiteralPath $journalPath -Raw | ConvertFrom-Json
         $persisted.Entries[0].Target = $protectedTarget
@@ -2129,7 +2129,7 @@ Describe 'Crash-safe updater target-root trust boundary' {
 
         $message = ''
         try {
-            Recover-GW2CitadelIncompleteTransaction -JournalPath $journalPath -InstallRoot $installRoot -DataRoot $dataRoot -UpdaterRoot $updaterRoot -AuthorizedTargets @($authorizedTarget) -RunningProcessNames @() -ProcessIdentityAction { @() } | Out-Null
+            Recover-RabbitRunCompanionIncompleteTransaction -JournalPath $journalPath -InstallRoot $installRoot -DataRoot $dataRoot -UpdaterRoot $updaterRoot -AuthorizedTargets @($authorizedTarget) -RunningProcessNames @() -ProcessIdentityAction { @() } | Out-Null
         }
         catch { $message = $_.Exception.Message }
 
@@ -2148,9 +2148,9 @@ Describe 'Crash-safe updater immutable plans' {
         $coordinated = [ordered]@{ version = '0.2.0-preview.6'; packagePath = $null; providerEntries = $entries }
         $replacement = [ordered]@{ version = '0.2.0-preview.6'; packagePath = 'later.zip'; providerEntries = @() }
 
-        (Write-GW2CitadelPendingPlanOnce -Path $planPath -Plan $coordinated).Status | Should Be 'Written'
+        (Write-RabbitRunCompanionPendingPlanOnce -Path $planPath -Plan $coordinated).Status | Should Be 'Written'
         $before = [IO.File]::ReadAllBytes($planPath)
-        (Write-GW2CitadelPendingPlanOnce -Path $planPath -Plan $replacement).Status | Should Be 'Existing'
+        (Write-RabbitRunCompanionPendingPlanOnce -Path $planPath -Plan $replacement).Status | Should Be 'Existing'
 
         [Convert]::ToBase64String([IO.File]::ReadAllBytes($planPath)) | Should Be ([Convert]::ToBase64String($before))
         @((Get-Content -LiteralPath $planPath -Raw | ConvertFrom-Json).providerEntries).Count | Should Be 8
@@ -2164,7 +2164,7 @@ Describe 'Crash-safe updater immutable plans' {
         $entries[-1].name = 'unexpectedComponent'
         $plan = [ordered]@{ version = '0.2.0-preview.6'; packagePath = $null; providerEntries = $entries }
 
-        { Write-GW2CitadelPendingPlanOnce -Path $planPath -Plan $plan } | Should Throw
+        { Write-RabbitRunCompanionPendingPlanOnce -Path $planPath -Plan $plan } | Should Throw
 
         (Test-Path -LiteralPath $planPath) | Should Be $false
     }
@@ -2189,16 +2189,16 @@ Describe 'Crash-safe updater immutable plans' {
             GameRoot = $null
         }
 
-        { Get-GW2CitadelAuthorizedRecoveryTargets -Journal $journal -InstallRoot $installRoot -DataRoot $dataRoot -UpdaterRoot $updaterRoot -PublicKeyPath $publicSigningKeyPath } | Should Throw
+        { Get-RabbitRunCompanionAuthorizedRecoveryTargets -Journal $journal -InstallRoot $installRoot -DataRoot $dataRoot -UpdaterRoot $updaterRoot -PublicKeyPath $publicSigningKeyPath } | Should Throw
     }
 }
 
 Describe 'Crash-safe updater process and archive safety' {
     It 'uses a cross-process app-install mutex and rechecks live process identity at commit time' {
         $lockPath = Join-Path $TestDrive 'app-install.lock'
-        $first = Enter-GW2CitadelAppInstallMutex -LockPath $lockPath
+        $first = Enter-RabbitRunCompanionAppInstallMutex -LockPath $lockPath
         try {
-            (Enter-GW2CitadelAppInstallMutex -LockPath $lockPath) | Should BeNullOrEmpty
+            (Enter-RabbitRunCompanionAppInstallMutex -LockPath $lockPath) | Should BeNullOrEmpty
         }
         finally { $first.Dispose() }
 
@@ -2208,7 +2208,7 @@ Describe 'Crash-safe updater process and archive safety' {
         Set-Content -LiteralPath $target -Value 'old'
         $entry = [pscustomobject]@{ stagedPath = $staged; targetPath = $target; sha256 = (Get-FileHash $staged -Algorithm SHA256).Hash }
 
-        { Install-GW2CitadelProviderSet -Entries @($entry) -BackupRoot (Join-Path $TestDrive 'fresh-check-backup') -RunningProcessNames @() -ProcessIdentityAction { @('Gw2-64') } } | Should Throw
+        { Install-RabbitRunCompanionProviderSet -Entries @($entry) -BackupRoot (Join-Path $TestDrive 'fresh-check-backup') -RunningProcessNames @() -ProcessIdentityAction { @('Gw2-64') } } | Should Throw
         (Get-Content -LiteralPath $target -Raw).Trim() | Should Be 'old'
     }
 
@@ -2225,7 +2225,7 @@ Describe 'Crash-safe updater process and archive safety' {
         }
         $script:identityChecks = 0
 
-        { Install-GW2CitadelProviderSet -Entries $entries -BackupRoot (Join-Path $TestDrive 'multi-backup') -RunningProcessNames @() -ProcessIdentityAction {
+        { Install-RabbitRunCompanionProviderSet -Entries $entries -BackupRoot (Join-Path $TestDrive 'multi-backup') -RunningProcessNames @() -ProcessIdentityAction {
             $script:identityChecks++
             if ($script:identityChecks -ge 3) { @('Gw2-64') } else { @() }
         } } | Should Throw
@@ -2239,8 +2239,8 @@ Describe 'Crash-safe updater process and archive safety' {
         $payload = Join-Path $TestDrive 'snapshot-payload'
         $install = Join-Path $TestDrive 'snapshot-install'
         New-Item -ItemType Directory -Path $payload | Out-Null
-        Set-Content -LiteralPath (Join-Path $payload 'GW2Citadel.dll') -Value 'verified payload'
-        $files = @([ordered]@{ path = 'GW2Citadel.dll'; sha256 = (Get-FileHash (Join-Path $payload 'GW2Citadel.dll') -Algorithm SHA256).Hash })
+        Set-Content -LiteralPath (Join-Path $payload 'RabbitRunCompanion.dll') -Value 'verified payload'
+        $files = @([ordered]@{ path = 'RabbitRunCompanion.dll'; sha256 = (Get-FileHash (Join-Path $payload 'RabbitRunCompanion.dll') -Algorithm SHA256).Hash })
         [ordered]@{ schemaVersion = 1; version = '0.2.0-preview.6'; files = $files } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $payload 'preview-files.sha256.json') -Encoding UTF8
         $archive = Join-Path $TestDrive 'snapshot.zip'
         Compress-Archive -Path (Join-Path $payload '*') -DestinationPath $archive
@@ -2248,7 +2248,7 @@ Describe 'Crash-safe updater process and archive safety' {
         $script:archiveToTamper = $archive
         $script:privateWriteBlocked = $false
 
-        $result = Install-GW2CitadelStagedPackage -PackagePath $archive -ExpectedPackageSha256 $expected -InstallRoot $install -BackupRoot (Join-Path $TestDrive 'snapshot-backup') -RunningProcessNames @() -BeforeExpansionAction {
+        $result = Install-RabbitRunCompanionStagedPackage -PackagePath $archive -ExpectedPackageSha256 $expected -InstallRoot $install -BackupRoot (Join-Path $TestDrive 'snapshot-backup') -RunningProcessNames @() -BeforeExpansionAction {
             param($privateArchive)
             Set-Content -LiteralPath $script:archiveToTamper -Value 'attacker replaced original'
             try {
@@ -2260,7 +2260,7 @@ Describe 'Crash-safe updater process and archive safety' {
 
         $result.Status | Should Be 'Installed'
         $script:privateWriteBlocked | Should Be $true
-        (Get-Content -LiteralPath (Join-Path $install 'GW2Citadel.dll') -Raw).Trim() | Should Be 'verified payload'
+        (Get-Content -LiteralPath (Join-Path $install 'RabbitRunCompanion.dll') -Raw).Trim() | Should Be 'verified payload'
     }
 
     It 'records successful plan consumption before best-effort deletion' {
@@ -2268,8 +2268,8 @@ Describe 'Crash-safe updater process and archive safety' {
         Set-Content -LiteralPath $planPath -Value '{"transactionId":"one"}' -Encoding UTF8
         $lock = [IO.File]::Open($planPath, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
         try {
-            Complete-GW2CitadelPendingPlan -Path $planPath
-            (Test-GW2CitadelPendingPlanConsumed -Path $planPath) | Should Be $true
+            Complete-RabbitRunCompanionPendingPlan -Path $planPath
+            (Test-RabbitRunCompanionPendingPlanConsumed -Path $planPath) | Should Be $true
             (Test-Path -LiteralPath $planPath -PathType Leaf) | Should Be $true
         }
         finally { $lock.Dispose() }
@@ -2284,7 +2284,7 @@ Describe 'Crash-safe updater process and archive safety' {
         $journalPath = Join-Path $backupRoot 'active-transaction.json'
         $planPath = Join-Path $customUpdaterRoot 'pending-update.json'
         New-Item -ItemType Directory -Path $customUpdaterRoot, $installRoot, $dataRoot, $legacyDefaultRoot | Out-Null
-        $manifest = Get-GW2CitadelVerifiedManifest -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath
+        $manifest = Get-RabbitRunCompanionVerifiedManifest -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath
         $packagePath = Join-Path $repoRoot ([string]$manifest.release.artifacts[0].localPath).Replace('/', '\')
         [ordered]@{
             version = $manifest.release.version
@@ -2294,16 +2294,16 @@ Describe 'Crash-safe updater process and archive safety' {
             signaturePath = "$previewManifestPath.sig"
             providerEntries = @()
         } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $planPath -Encoding UTF8
-        $targets = @(Get-GW2CitadelStagedPackageTargets -PackagePath $packagePath -ExpectedPackageSha256 $manifest.release.artifacts[0].sha256 -InstallRoot $installRoot -DataRoot $dataRoot)
-        $dllTarget = Join-Path $installRoot 'GW2Citadel.dll'
+        $targets = @(Get-RabbitRunCompanionStagedPackageTargets -PackagePath $packagePath -ExpectedPackageSha256 $manifest.release.artifacts[0].sha256 -InstallRoot $installRoot -DataRoot $dataRoot)
+        $dllTarget = Join-Path $installRoot 'RabbitRunCompanion.dll'
         Set-Content -LiteralPath $dllTarget -Value 'before crash'
-        New-GW2CitadelCoordinatedInstallJournal -Targets $targets -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $installRoot -DataRoot $dataRoot -UpdaterRoot $customUpdaterRoot -PendingPlanPath $planPath | Out-Null
+        New-RabbitRunCompanionCoordinatedInstallJournal -Targets $targets -BackupRoot $backupRoot -JournalPath $journalPath -InstallRoot $installRoot -DataRoot $dataRoot -UpdaterRoot $customUpdaterRoot -PendingPlanPath $planPath | Out-Null
         Set-Content -LiteralPath $dllTarget -Value 'partial mutation'
-        Mock Get-GW2CitadelUpdaterRoot { $legacyDefaultRoot }
+        Mock Get-RabbitRunCompanionUpdaterRoot { $legacyDefaultRoot }
 
         $message = ''
         try {
-            Install-GW2CitadelPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.4' -InstallRoot $installRoot -DataRoot $dataRoot -PublicKeyPath $publicSigningKeyPath -RunningProcessNames @() -ProcessIdentityAction {
+            Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.4' -InstallRoot $installRoot -DataRoot $dataRoot -PublicKeyPath $publicSigningKeyPath -RunningProcessNames @() -ProcessIdentityAction {
                 if (Test-Path -LiteralPath $journalPath) { @() } else { @('Gw2-64') }
             } | Out-Null
         }
@@ -2323,7 +2323,7 @@ Describe 'Crash-safe updater process and archive safety' {
         $dataRoot = Join-Path $TestDrive 'canonical-backup-data'
         New-Item -ItemType Directory -Path $updaterRoot, $installRoot, $dataRoot -Force | Out-Null
 
-        { Install-GW2CitadelPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.5' -InstallRoot $installRoot -BackupRoot (Join-Path $updaterRoot 'alternate-backups') -DataRoot $dataRoot -RunningProcessNames @() -ProcessIdentityAction { @() } } | Should Throw
+        { Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.5' -InstallRoot $installRoot -BackupRoot (Join-Path $updaterRoot 'alternate-backups') -DataRoot $dataRoot -RunningProcessNames @() -ProcessIdentityAction { @() } } | Should Throw
     }
 
     It 'rejects a canonical backup directory that is a reparse point' {
@@ -2337,7 +2337,7 @@ Describe 'Crash-safe updater process and archive safety' {
         $sentinel = Join-Path $outsideRoot 'keep.txt'
         Set-Content -LiteralPath $sentinel -Value 'keep external'
 
-        { Install-GW2CitadelPendingUpdate -PendingPlanPath (Join-Path $updaterRoot 'pending-update.json') -CurrentVersion '0.2.0-preview.5' -InstallRoot $installRoot -DataRoot $dataRoot -RunningProcessNames @() -ProcessIdentityAction { @() } } | Should Throw
+        { Install-RabbitRunCompanionPendingUpdate -PendingPlanPath (Join-Path $updaterRoot 'pending-update.json') -CurrentVersion '0.2.0-preview.5' -InstallRoot $installRoot -DataRoot $dataRoot -RunningProcessNames @() -ProcessIdentityAction { @() } } | Should Throw
 
         (Get-Content -LiteralPath $sentinel -Raw).Trim() | Should Be 'keep external'
         (Test-Path -LiteralPath (Join-Path $outsideRoot 'active-transaction.json')) | Should Be $false
@@ -2346,18 +2346,18 @@ Describe 'Crash-safe updater process and archive safety' {
 
 Describe 'Crash-safe updater package and provider target ownership' {
     It 'rejects a package/provider hash conflict before the first target mutation' {
-        Mock Assert-GW2CitadelPendingAuthorization { return $null }
+        Mock Assert-RabbitRunCompanionPendingAuthorization { return $null }
         $payload = Join-Path $TestDrive 'overlap-payload'
         $installRoot = Join-Path $TestDrive 'overlap-install'
         $dataRoot = Join-Path $TestDrive 'overlap-data'
         $updaterRoot = Join-Path $TestDrive 'overlap-updater'
         New-Item -ItemType Directory -Path $payload, $installRoot, $dataRoot, $updaterRoot | Out-Null
-        Set-Content -LiteralPath (Join-Path $payload 'GW2Citadel.dll') -Value 'new package client'
-        $files = @([ordered]@{ path = 'GW2Citadel.dll'; sha256 = (Get-FileHash (Join-Path $payload 'GW2Citadel.dll') -Algorithm SHA256).Hash })
+        Set-Content -LiteralPath (Join-Path $payload 'RabbitRunCompanion.dll') -Value 'new package client'
+        $files = @([ordered]@{ path = 'RabbitRunCompanion.dll'; sha256 = (Get-FileHash (Join-Path $payload 'RabbitRunCompanion.dll') -Algorithm SHA256).Hash })
         [ordered]@{ schemaVersion = 1; files = $files } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $payload 'preview-files.sha256.json') -Encoding UTF8
         $archive = Join-Path $updaterRoot 'overlap.zip'
         Compress-Archive -Path (Join-Path $payload '*') -DestinationPath $archive
-        $target = Join-Path $installRoot 'GW2Citadel.dll'
+        $target = Join-Path $installRoot 'RabbitRunCompanion.dll'
         $stagedProvider = Join-Path $updaterRoot 'old-client.dll'
         Set-Content -LiteralPath $target -Value 'installed old client'
         Set-Content -LiteralPath $stagedProvider -Value 'staged old client'
@@ -2369,14 +2369,14 @@ Describe 'Crash-safe updater package and provider target ownership' {
             manifestPath = 'test'
             signaturePath = 'test'
             providerEntries = @([ordered]@{
-                name = 'citadelClient'
+                name = 'companionClient'
                 stagedPath = $stagedProvider
                 targetPath = $target
                 sha256 = (Get-FileHash $stagedProvider -Algorithm SHA256).Hash
             })
         } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $planPath -Encoding UTF8
 
-        { Install-GW2CitadelPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.5' -InstallRoot $installRoot -BackupRoot (Join-Path $updaterRoot 'backups') -DataRoot $dataRoot -RunningProcessNames @() -ProcessIdentityAction { @() } } | Should Throw
+        { Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.5' -InstallRoot $installRoot -BackupRoot (Join-Path $updaterRoot 'backups') -DataRoot $dataRoot -RunningProcessNames @() -ProcessIdentityAction { @() } } | Should Throw
 
         (Get-Content -LiteralPath $target -Raw).Trim() | Should Be 'installed old client'
         (Test-Path -LiteralPath $planPath -PathType Leaf) | Should Be $true
@@ -2384,14 +2384,14 @@ Describe 'Crash-safe updater package and provider target ownership' {
 
 
     It 'rejects a conflicting package-provider cache-schema hash before the first target mutation' {
-        Mock Assert-GW2CitadelPendingAuthorization { return $null }
+        Mock Assert-RabbitRunCompanionPendingAuthorization { return $null }
         $payload = Join-Path $TestDrive 'schema-overlap-payload'
         $installRoot = Join-Path $TestDrive 'schema-overlap-install'
         $dataRoot = Join-Path $TestDrive 'schema-overlap-data'
         $updaterRoot = Join-Path $TestDrive 'schema-overlap-updater'
         New-Item -ItemType Directory -Path $payload, $installRoot, (Join-Path $dataRoot 'marker-cache'), $updaterRoot | Out-Null
-        Set-Content -LiteralPath (Join-Path $payload 'GW2Citadel.dll') -Value 'new package client'
-        $files = @([ordered]@{ path = 'GW2Citadel.dll'; sha256 = (Get-FileHash (Join-Path $payload 'GW2Citadel.dll') -Algorithm SHA256).Hash })
+        Set-Content -LiteralPath (Join-Path $payload 'RabbitRunCompanion.dll') -Value 'new package client'
+        $files = @([ordered]@{ path = 'RabbitRunCompanion.dll'; sha256 = (Get-FileHash (Join-Path $payload 'RabbitRunCompanion.dll') -Algorithm SHA256).Hash })
         [ordered]@{
             schemaVersion = 1
             files = $files
@@ -2419,21 +2419,21 @@ Describe 'Crash-safe updater package and provider target ownership' {
             })
         } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $planPath -Encoding UTF8
 
-        { Install-GW2CitadelPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.5' -InstallRoot $installRoot -DataRoot $dataRoot -RunningProcessNames @() -ProcessIdentityAction { @() } } | Should Throw
+        { Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.5' -InstallRoot $installRoot -DataRoot $dataRoot -RunningProcessNames @() -ProcessIdentityAction { @() } } | Should Throw
 
         (Get-Content -LiteralPath $schemaTarget -Raw).Trim() | Should Be '{"schemaVersion":0,"owner":"installed"}'
         (Test-Path -LiteralPath $planPath -PathType Leaf) | Should Be $true
     }
 
     It 'defines signed recognition data as the owner below a disposable recognition-cache directory' {
-        Mock Assert-GW2CitadelPendingAuthorization { return $null }
+        Mock Assert-RabbitRunCompanionPendingAuthorization { return $null }
         $payload = Join-Path $TestDrive 'recognition-overlap-payload'
         $installRoot = Join-Path $TestDrive 'recognition-overlap-install'
         $dataRoot = Join-Path $TestDrive 'recognition-overlap-data'
         $updaterRoot = Join-Path $TestDrive 'recognition-overlap-updater'
         New-Item -ItemType Directory -Path $payload, $installRoot, (Join-Path $dataRoot 'marker-cache\recognition'), $updaterRoot | Out-Null
-        Set-Content -LiteralPath (Join-Path $payload 'GW2Citadel.dll') -Value 'new package client'
-        $files = @([ordered]@{ path = 'GW2Citadel.dll'; sha256 = (Get-FileHash (Join-Path $payload 'GW2Citadel.dll') -Algorithm SHA256).Hash })
+        Set-Content -LiteralPath (Join-Path $payload 'RabbitRunCompanion.dll') -Value 'new package client'
+        $files = @([ordered]@{ path = 'RabbitRunCompanion.dll'; sha256 = (Get-FileHash (Join-Path $payload 'RabbitRunCompanion.dll') -Algorithm SHA256).Hash })
         [ordered]@{
             schemaVersion = 1
             files = $files
@@ -2461,7 +2461,7 @@ Describe 'Crash-safe updater package and provider target ownership' {
             })
         } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $planPath -Encoding UTF8
 
-        $result = Install-GW2CitadelPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.5' -InstallRoot $installRoot -DataRoot $dataRoot -RunningProcessNames @() -ProcessIdentityAction { @() }
+        $result = Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $planPath -CurrentVersion '0.2.0-preview.5' -InstallRoot $installRoot -DataRoot $dataRoot -RunningProcessNames @() -ProcessIdentityAction { @() }
 
         $result.Status | Should Be 'Installed'
         (Get-Content -LiteralPath $recognitionTarget -Raw).Trim() | Should Be 'signed recognition data'
@@ -2486,43 +2486,43 @@ Describe 'arcDPS and provider compatibility gate' {
         ($differentComponents | Where-Object name -eq 'healing').sha256 = ('9' * 64)
         $different = [pscustomobject]@{ gameBuild = 'same-build'; components = $differentComponents }
 
-        $result = Invoke-GW2CitadelCompatibilityOrchestration -CompatibilitySets @($different, $matching) -GameBuild 'same-build' -ComponentSourcePaths $sources -StagingRoot (Join-Path $TestDrive 'digest-stage') -RunningProcessNames @()
+        $result = Invoke-RabbitRunCompanionCompatibilityOrchestration -CompatibilitySets @($different, $matching) -GameBuild 'same-build' -ComponentSourcePaths $sources -StagingRoot (Join-Path $TestDrive 'digest-stage') -RunningProcessNames @()
 
         $result.Status | Should Be 'Staged'
-        $result.SetId | Should Be (Get-GW2CitadelCompatibilitySetId -Set $matching)
+        $result.SetId | Should Be (Get-RabbitRunCompanionCompatibilitySetId -Set $matching)
         [IO.Path]::GetFileName($result.Path) | Should Be $result.SetId
-        (Get-GW2CitadelCompatibilitySetId -Set $different) | Should Not Be $result.SetId
+        (Get-RabbitRunCompanionCompatibilitySetId -Set $different) | Should Not Be $result.SetId
     }
 
     It 'enforces exact component scope paths rejects Windows aliases and validates x64 PE files where feasible' {
-        (Test-GW2CitadelCompatibilityComponentTarget -Name 'bridge' -Scope 'game' -RelativePath 'arcdps_bridge.dll') | Should Be $true
-        (Test-GW2CitadelCompatibilityComponentTarget -Name 'bridge' -Scope 'game' -RelativePath 'bin64\anything.dll') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'Gw2-64.exe.') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'Gw2.dat ') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'safe\folder.\payload.dll') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'safe.dll:payload') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'folder\CON.txt') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'aux\payload.bin') | Should Be $false
-        (Test-GW2CitadelPeX64 -Path $knownBridgePayload) | Should Be $true
-        (Test-GW2CitadelProviderBinary -Name 'bridge' -Path $knownBridgePayload) | Should Be $true
-        (Test-GW2CitadelProviderBinary -Name 'arcDPS' -Path $knownBridgePayload) | Should Be $false
+        (Test-RabbitRunCompanionCompatibilityComponentTarget -Name 'bridge' -Scope 'game' -RelativePath 'arcdps_bridge.dll') | Should Be $true
+        (Test-RabbitRunCompanionCompatibilityComponentTarget -Name 'bridge' -Scope 'game' -RelativePath 'bin64\anything.dll') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'Gw2-64.exe.') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'Gw2.dat ') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'safe\folder.\payload.dll') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'safe.dll:payload') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'folder\CON.txt') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'aux\payload.bin') | Should Be $false
+        (Test-RabbitRunCompanionPeX64 -Path $knownBridgePayload) | Should Be $true
+        (Test-RabbitRunCompanionProviderBinary -Name 'bridge' -Path $knownBridgePayload) | Should Be $true
+        (Test-RabbitRunCompanionProviderBinary -Name 'arcDPS' -Path $knownBridgePayload) | Should Be $false
         $fakeDll = Join-Path $TestDrive 'fake-x64.dll'
         Set-Content -LiteralPath $fakeDll -Value 'not a PE image'
-        (Test-GW2CitadelPeX64 -Path $fakeDll) | Should Be $false
+        (Test-RabbitRunCompanionPeX64 -Path $fakeDll) | Should Be $false
     }
 
     It 'rejects alternate data streams device aliases and x64 DLLs without provider exports' {
-        (Test-GW2CitadelManagedPath -RelativePath 'GW2Citadel.dll:shadow') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'CON') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'bin64\LPT1.dll') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'CON.foo.bar') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'NUL..txt') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'bin64\COM1.foo.bar') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'bin64\LPT1..dll') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath "bin64\COM$([char]0x00B9).foo.bar") | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath "bin64\LPT$([char]0x00B2)..dll") | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath "COM$([char]0x00B3)") | Should Be $false
-        (Test-GW2CitadelProviderBinary -Name 'bridge' -Path $knownBridgePayload) | Should Be $true
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'RabbitRunCompanion.dll:shadow') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'CON') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'bin64\LPT1.dll') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'CON.foo.bar') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'NUL..txt') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'bin64\COM1.foo.bar') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'bin64\LPT1..dll') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath "bin64\COM$([char]0x00B9).foo.bar") | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath "bin64\LPT$([char]0x00B2)..dll") | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath "COM$([char]0x00B3)") | Should Be $false
+        (Test-RabbitRunCompanionProviderBinary -Name 'bridge' -Path $knownBridgePayload) | Should Be $true
 
         $headerOnlyDll = Join-Path $TestDrive 'header-only-x64.dll'
         $bytes = [byte[]]::new(512)
@@ -2536,8 +2536,8 @@ Describe 'arcDPS and provider compatibility gate' {
         [BitConverter]::GetBytes([uint16]0x20B).CopyTo($bytes, 0x98)
         [IO.File]::WriteAllBytes($headerOnlyDll, $bytes)
 
-        (Test-GW2CitadelPeX64 -Path $headerOnlyDll) | Should Be $true
-        (Test-GW2CitadelProviderBinary -Name 'bridge' -Path $headerOnlyDll) | Should Be $false
+        (Test-RabbitRunCompanionPeX64 -Path $headerOnlyDll) | Should Be $true
+        (Test-RabbitRunCompanionProviderBinary -Name 'bridge' -Path $headerOnlyDll) | Should Be $false
     }
 
     It 'applies provider binary policy by component even when invalid bytes use a bin extension' {
@@ -2553,7 +2553,7 @@ Describe 'arcDPS and provider compatibility gate' {
         }
         $set = [pscustomobject]@{ gameBuild = 'renamed-provider-build'; components = $components }
 
-        { Stage-GW2CitadelCompatibilitySet -Set $set -SourcePaths $sources -StagingRoot (Join-Path $TestDrive 'renamed-provider-stage') -RunningProcessNames @() } | Should Throw
+        { Stage-RabbitRunCompanionCompatibilitySet -Set $set -SourcePaths $sources -StagingRoot (Join-Path $TestDrive 'renamed-provider-stage') -RunningProcessNames @() } | Should Throw
     }
 
     It 'detects a changed official version or MD5 but never treats MD5 as authorization' {
@@ -2584,28 +2584,28 @@ Describe 'arcDPS and provider compatibility gate' {
             healing = ('B' * 64)
             boon = ('C' * 64)
             extras = ('D' * 64)
-            citadelClient = ('E' * 64)
+            companionClient = ('E' * 64)
             recognitionData = ('F' * 64)
             cacheSchema = ('0' * 64)
         }
 
-        (Test-GW2CitadelCompatibilitySet -Set $set -ObservedHashes $observed) | Should Be $true
+        (Test-RabbitRunCompanionCompatibilitySet -Set $set -ObservedHashes $observed) | Should Be $true
         $observed.extras = ('E' * 64)
-        (Test-GW2CitadelCompatibilitySet -Set $set -ObservedHashes $observed) | Should Be $false
+        (Test-RabbitRunCompanionCompatibilitySet -Set $set -ObservedHashes $observed) | Should Be $false
     }
 
     It 'rejects duplicate or extra entries instead of accepting more than the exact eight components' {
         $set = New-CompleteCompatibilitySet
         $observed = @{
             arcDPS = ('A' * 64); bridge = $knownBridgeHash; healing = ('B' * 64); boon = ('C' * 64)
-            extras = ('D' * 64); citadelClient = ('E' * 64); recognitionData = ('F' * 64); cacheSchema = ('0' * 64)
+            extras = ('D' * 64); companionClient = ('E' * 64); recognitionData = ('F' * 64); cacheSchema = ('0' * 64)
         }
         $set.components += [pscustomobject]@{ name = 'bridge'; sha256 = $knownBridgeHash }
-        (Test-GW2CitadelCompatibilitySet -Set $set -ObservedHashes $observed) | Should Be $false
+        (Test-RabbitRunCompanionCompatibilitySet -Set $set -ObservedHashes $observed) | Should Be $false
 
         $set = New-CompleteCompatibilitySet
         $set.components += [pscustomobject]@{ name = 'unknownProvider'; sha256 = ('9' * 64) }
-        (Test-GW2CitadelCompatibilitySet -Set $set -ObservedHashes $observed) | Should Be $false
+        (Test-RabbitRunCompanionCompatibilitySet -Set $set -ObservedHashes $observed) | Should Be $false
     }
 
     It 'does not stage when an exact arcDPS entry lacks any provider in the set' {
@@ -2618,14 +2618,14 @@ Describe 'arcDPS and provider compatibility gate' {
         $result.Status | Should Be 'arcDPS update found - compatibility pending'
     }
 
-    It 'rejects a provider-only set without the Citadel client recognition data and cache schema' {
+    It 'rejects a provider-only set without the Rabbit Run Companion client recognition data and cache schema' {
         $set = New-CompleteCompatibilitySet
-        $set.components = @($set.components | Where-Object { $_.name -notin @('citadelClient', 'recognitionData', 'cacheSchema') })
+        $set.components = @($set.components | Where-Object { $_.name -notin @('companionClient', 'recognitionData', 'cacheSchema') })
         $observed = @{
             arcDPS = ('A' * 64); bridge = $knownBridgeHash; healing = ('B' * 64); boon = ('C' * 64); extras = ('D' * 64)
         }
 
-        (Test-GW2CitadelCompatibilitySet -Set $set -ObservedHashes $observed) | Should Be $false
+        (Test-RabbitRunCompanionCompatibilitySet -Set $set -ObservedHashes $observed) | Should Be $false
     }
 
     It 'allows staging only when the full observed compatibility set matches' {
@@ -2636,7 +2636,7 @@ Describe 'arcDPS and provider compatibility gate' {
             healing = ('B' * 64)
             boon = ('C' * 64)
             extras = ('D' * 64)
-            citadelClient = ('E' * 64)
+            companionClient = ('E' * 64)
             recognitionData = ('F' * 64)
             cacheSchema = ('0' * 64)
         }
@@ -2652,7 +2652,7 @@ Describe 'arcDPS and provider compatibility gate' {
         New-Item -ItemType Directory -Path $sourceRoot -Force | Out-Null
         $sources = @{}
         $components = @()
-        foreach ($name in @('arcDPS', 'bridge', 'healing', 'boon', 'extras', 'citadelClient', 'recognitionData', 'cacheSchema')) {
+        foreach ($name in @('arcDPS', 'bridge', 'healing', 'boon', 'extras', 'companionClient', 'recognitionData', 'cacheSchema')) {
             $path = Join-Path $sourceRoot "$name.bin"
             Set-TestCompatibilitySource -Name $name -Path $path -Text "verified-$name"
             $sources[$name] = $path
@@ -2660,7 +2660,7 @@ Describe 'arcDPS and provider compatibility gate' {
         }
         $set = [pscustomobject]@{ gameBuild = '1.2.3.4'; components = $components }
 
-        $result = Invoke-GW2CitadelCompatibilityOrchestration -CompatibilitySets @($set) -GameBuild '1.2.3.4' -ComponentSourcePaths $sources -StagingRoot (Join-Path $TestDrive 'orchestrated-stage') -RunningProcessNames @()
+        $result = Invoke-RabbitRunCompanionCompatibilityOrchestration -CompatibilitySets @($set) -GameBuild '1.2.3.4' -ComponentSourcePaths $sources -StagingRoot (Join-Path $TestDrive 'orchestrated-stage') -RunningProcessNames @()
 
         $result.Status | Should Be 'Staged'
         (Get-ChildItem -LiteralPath $result.Path -File).Count | Should Be 8
@@ -2671,7 +2671,7 @@ Describe 'arcDPS and provider compatibility gate' {
         New-Item -ItemType Directory -Path $sourceRoot -Force | Out-Null
         $sources = @{}
         $components = @()
-        foreach ($name in @('arcDPS', 'bridge', 'healing', 'boon', 'extras', 'citadelClient', 'recognitionData', 'cacheSchema')) {
+        foreach ($name in @('arcDPS', 'bridge', 'healing', 'boon', 'extras', 'companionClient', 'recognitionData', 'cacheSchema')) {
             $path = Join-Path $sourceRoot "$name.bin"
             Set-TestCompatibilitySource -Name $name -Path $path -Text "verified-$name"
             $sources[$name] = $path
@@ -2680,8 +2680,8 @@ Describe 'arcDPS and provider compatibility gate' {
         $set = [pscustomobject]@{ gameBuild = '1.2.3.4'; components = $components }
         $stage = Join-Path $TestDrive 'idempotent-stage'
 
-        $first = Stage-GW2CitadelCompatibilitySet -Set $set -SourcePaths $sources -StagingRoot $stage -RunningProcessNames @()
-        $second = Stage-GW2CitadelCompatibilitySet -Set $set -SourcePaths $sources -StagingRoot $stage -RunningProcessNames @()
+        $first = Stage-RabbitRunCompanionCompatibilitySet -Set $set -SourcePaths $sources -StagingRoot $stage -RunningProcessNames @()
+        $second = Stage-RabbitRunCompanionCompatibilitySet -Set $set -SourcePaths $sources -StagingRoot $stage -RunningProcessNames @()
 
         $second.Status | Should Be 'Staged'
         $second.Path | Should Be $first.Path
@@ -2693,7 +2693,7 @@ Describe 'arcDPS and provider compatibility gate' {
         New-Item -ItemType Directory -Path $sourceRoot -Force | Out-Null
         $sources = @{}
         $components = @()
-        foreach ($name in @('arcDPS', 'bridge', 'healing', 'boon', 'extras', 'citadelClient', 'recognitionData', 'cacheSchema')) {
+        foreach ($name in @('arcDPS', 'bridge', 'healing', 'boon', 'extras', 'companionClient', 'recognitionData', 'cacheSchema')) {
             $path = Join-Path $sourceRoot "$name.bin"
             Set-TestCompatibilitySource -Name $name -Path $path -Text "verified-$name"
             $sources[$name] = $path
@@ -2701,18 +2701,18 @@ Describe 'arcDPS and provider compatibility gate' {
         }
         $set = [pscustomobject]@{ gameBuild = '1.2.3.4'; components = $components }
         $stage = Join-Path $TestDrive 'strict-idempotent-stage'
-        $first = Stage-GW2CitadelCompatibilitySet -Set $set -SourcePaths $sources -StagingRoot $stage -RunningProcessNames @()
+        $first = Stage-RabbitRunCompanionCompatibilitySet -Set $set -SourcePaths $sources -StagingRoot $stage -RunningProcessNames @()
         New-Item -ItemType Directory -Path (Join-Path $first.Path 'unexpected') | Out-Null
 
-        { Stage-GW2CitadelCompatibilitySet -Set $set -SourcePaths $sources -StagingRoot $stage -RunningProcessNames @() } | Should Throw
+        { Stage-RabbitRunCompanionCompatibilitySet -Set $set -SourcePaths $sources -StagingRoot $stage -RunningProcessNames @() } | Should Throw
     }
 
     It 'executes the signed production check path and leaves unlisted provider builds pending' -Skip:$LegacySignedPreviewUnavailable {
-        $manifest = Get-GW2CitadelVerifiedManifest -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath
+        $manifest = Get-RabbitRunCompanionVerifiedManifest -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath
         $arc = Join-Path $TestDrive 'observed-arcdps.dll'
         Set-Content -LiteralPath $arc -Value 'unlisted arc build'
 
-        $result = Invoke-GW2CitadelProductionUpdateCheck -CurrentVersion $manifest.installedVersion -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot (Join-Path $TestDrive 'production-check') -GameBuild '1.2.3.4' -InstalledArcVersion 'old' -InstalledArcMd5 'old' -MetadataAction { [pscustomobject]@{ Version = 'new'; Md5 = 'new' } } -ArcDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $arc -Destination $destination }
+        $result = Invoke-RabbitRunCompanionProductionUpdateCheck -CurrentVersion $manifest.installedVersion -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot (Join-Path $TestDrive 'production-check') -GameBuild '1.2.3.4' -InstalledArcVersion 'old' -InstalledArcMd5 'old' -MetadataAction { [pscustomobject]@{ Version = 'new'; Md5 = 'new' } } -ArcDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $arc -Destination $destination }
 
         $result.ProviderStatus | Should Be 'arcDPS update found - compatibility pending'
         $result.PackageStatus | Should Be 'Current'
@@ -2721,7 +2721,7 @@ Describe 'arcDPS and provider compatibility gate' {
     It 'uses the remote signed feed by default and polls official change metadata in production' -Skip:$LegacySignedPreviewUnavailable {
         $script:feedRequests = @()
         $script:metadataCalls = 0
-        $feed = 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/latest/download/GW2Citadel-visible-marker-preview.json'
+        $feed = 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/latest/download/RabbitRunCompanion-visible-marker-preview.json'
         $downloadManifest = {
             param($uri, $destination)
             $script:feedRequests += $uri
@@ -2729,7 +2729,7 @@ Describe 'arcDPS and provider compatibility gate' {
             else { Copy-Item -LiteralPath $previewManifestPath -Destination $destination }
         }
 
-        $result = Invoke-GW2CitadelProductionUpdateCheck -CurrentVersion $currentPreviewVersion -PublicKeyPath $publicSigningKeyPath -UpdaterRoot (Join-Path $TestDrive 'remote-production-check') -InstalledArcVersion 'official-version' -InstalledArcMd5 'official-md5' -ManifestDownloadAction $downloadManifest -MetadataAction { $script:metadataCalls++; [pscustomobject]@{ Version = 'official-version'; Md5 = 'official-md5' } }
+        $result = Invoke-RabbitRunCompanionProductionUpdateCheck -CurrentVersion $currentPreviewVersion -PublicKeyPath $publicSigningKeyPath -UpdaterRoot (Join-Path $TestDrive 'remote-production-check') -InstalledArcVersion 'official-version' -InstalledArcMd5 'official-md5' -ManifestDownloadAction $downloadManifest -MetadataAction { $script:metadataCalls++; [pscustomobject]@{ Version = 'official-version'; Md5 = 'official-md5' } }
 
         $result.PackageStatus | Should Be 'Current'
         $result.ProviderStatus | Should Be 'Current'
@@ -2746,8 +2746,8 @@ Describe 'arcDPS and provider compatibility gate' {
         $metadata = { [pscustomobject]@{ Version = '2026-08-09'; Md5 = 'observed-md5' } }
         $downloadArc = { param($uri, $destination) $script:arcDownloads++; Copy-Item -LiteralPath $arc -Destination $destination }
 
-        $first = Invoke-GW2CitadelProductionUpdateCheck -CurrentVersion $currentPreviewVersion -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -MetadataAction $metadata -ArcDownloadAction $downloadArc
-        $second = Invoke-GW2CitadelProductionUpdateCheck -CurrentVersion $currentPreviewVersion -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -MetadataAction $metadata -ArcDownloadAction $downloadArc
+        $first = Invoke-RabbitRunCompanionProductionUpdateCheck -CurrentVersion $currentPreviewVersion -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -MetadataAction $metadata -ArcDownloadAction $downloadArc
+        $second = Invoke-RabbitRunCompanionProductionUpdateCheck -CurrentVersion $currentPreviewVersion -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -MetadataAction $metadata -ArcDownloadAction $downloadArc
 
         $first.ProviderStatus | Should Be 'arcDPS update found - compatibility pending'
         $second.ProviderStatus | Should Be 'arcDPS update found - compatibility pending'
@@ -2761,25 +2761,25 @@ Describe 'arcDPS and provider compatibility gate' {
 
     It 'does not persist arcDPS state when the verification download fails' {
         $updaterRoot = Join-Path $TestDrive 'failed-arc-state'
-        { Invoke-GW2CitadelProductionUpdateCheck -CurrentVersion $currentPreviewVersion -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -MetadataAction { [pscustomobject]@{ Version = 'new'; Md5 = 'new-md5' } } -ArcDownloadAction { throw 'download failed' } } | Should Throw
+        { Invoke-RabbitRunCompanionProductionUpdateCheck -CurrentVersion $currentPreviewVersion -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -MetadataAction { [pscustomobject]@{ Version = 'new'; Md5 = 'new-md5' } } -ArcDownloadAction { throw 'download failed' } } | Should Throw
 
         (Test-Path -LiteralPath (Join-Path $updaterRoot 'arc-observation-state.json')) | Should Be $false
     }
 
     It 'carries signed-manifest authorization into the production post-close package plan' -Skip:$LegacySignedPreviewUnavailable {
-        $manifest = Get-GW2CitadelVerifiedManifest -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath
+        $manifest = Get-RabbitRunCompanionVerifiedManifest -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath
         $packageSource = Join-Path $repoRoot $manifest.release.artifacts[0].localPath
         $arc = Join-Path $TestDrive 'pending-observed-arcdps.dll'
         Set-Content -LiteralPath $arc -Value 'still unlisted'
         $updaterRoot = Join-Path $TestDrive 'authorized-production-check'
 
-        $result = Invoke-GW2CitadelProductionUpdateCheck -CurrentVersion '0.2.0-preview.4' -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -InstallRoot (Join-Path $TestDrive 'authorized-install') -InstalledArcVersion 'old' -InstalledArcMd5 'old' -PackageDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $packageSource -Destination $destination } -MetadataAction { [pscustomobject]@{ Version = 'new'; Md5 = 'new' } } -ArcDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $arc -Destination $destination }
+        $result = Invoke-RabbitRunCompanionProductionUpdateCheck -CurrentVersion '0.2.0-preview.4' -ManifestPath $previewManifestPath -SignaturePath "$previewManifestPath.sig" -PublicKeyPath $publicSigningKeyPath -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -InstallRoot (Join-Path $TestDrive 'authorized-install') -InstalledArcVersion 'old' -InstalledArcMd5 'old' -PackageDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $packageSource -Destination $destination } -MetadataAction { [pscustomobject]@{ Version = 'new'; Md5 = 'new' } } -ArcDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $arc -Destination $destination }
 
         $result.PackageStatus | Should Be 'Staged'
         $plan = Get-Content -LiteralPath $result.PendingPlanPath -Raw | ConvertFrom-Json
         (Test-Path -LiteralPath $plan.manifestPath -PathType Leaf) | Should Be $true
         (Test-Path -LiteralPath $plan.signaturePath -PathType Leaf) | Should Be $true
-        { Assert-GW2CitadelPendingAuthorization -Plan $plan -CurrentVersion '0.2.0-preview.4' -InstallRoot (Join-Path $TestDrive 'authorized-install') -DataRoot (Join-Path $TestDrive 'authorized-data') -PublicKeyPath $publicSigningKeyPath } | Should Not Throw
+        { Assert-RabbitRunCompanionPendingAuthorization -Plan $plan -CurrentVersion '0.2.0-preview.4' -InstallRoot (Join-Path $TestDrive 'authorized-install') -DataRoot (Join-Path $TestDrive 'authorized-data') -PublicKeyPath $publicSigningKeyPath } | Should Not Throw
     }
 
     It 'installs package first then stages the exact provider follow-up from deterministic state' {
@@ -2799,22 +2799,22 @@ Describe 'arcDPS and provider compatibility gate' {
             healing = (Join-Path $gameRoot 'bin64\healing.dll')
             boon = (Join-Path $gameRoot 'bin64\boon.dll')
             extras = (Join-Path $gameRoot 'bin64\extras.dll')
-            citadelClient = (Join-Path $installRoot 'GW2Citadel.dll')
+            companionClient = (Join-Path $installRoot 'RabbitRunCompanion.dll')
             recognitionData = (Join-Path $dataRoot 'marker-cache\recognition\approved.bin')
             cacheSchema = (Join-Path $dataRoot 'marker-cache\cache-schema.json')
         }
         foreach ($name in @('arcDPS', 'bridge', 'healing', 'boon', 'extras')) {
             New-TestProviderPe -Path $componentPaths[$name] -Exports @($script:ProviderBinaryPolicies[$name].RequiredExports)
         }
-        Set-Content -LiteralPath $componentPaths.citadelClient -Value 'old client'
-        Repair-GW2CitadelCacheSchema -DataRoot $dataRoot -ExpectedVersion 6 -DisposableRelativePaths @('marker-cache\recognition') | Out-Null
+        Set-Content -LiteralPath $componentPaths.companionClient -Value 'old client'
+        Repair-RabbitRunCompanionCacheSchema -DataRoot $dataRoot -ExpectedVersion 6 -DisposableRelativePaths @('marker-cache\recognition') | Out-Null
         Set-Content -LiteralPath $componentPaths.recognitionData -Value 'approved recognition data'
 
-        $newClient = Join-Path $payloadRoot 'GW2Citadel.dll'
+        $newClient = Join-Path $payloadRoot 'RabbitRunCompanion.dll'
         Set-Content -LiteralPath $newClient -Value 'new package client'
-        Repair-GW2CitadelCacheSchema -DataRoot $expectedSchemaRoot -ExpectedVersion 7 -DisposableRelativePaths @() | Out-Null
+        Repair-RabbitRunCompanionCacheSchema -DataRoot $expectedSchemaRoot -ExpectedVersion 7 -DisposableRelativePaths @() | Out-Null
         $expectedSchema = Join-Path $expectedSchemaRoot 'marker-cache\cache-schema.json'
-        $files = @([ordered]@{ path = 'GW2Citadel.dll'; sha256 = (Get-FileHash -LiteralPath $newClient -Algorithm SHA256).Hash })
+        $files = @([ordered]@{ path = 'RabbitRunCompanion.dll'; sha256 = (Get-FileHash -LiteralPath $newClient -Algorithm SHA256).Hash })
         [ordered]@{
             schemaVersion = 1
             files = $files
@@ -2829,7 +2829,7 @@ Describe 'arcDPS and provider compatibility gate' {
             [pscustomobject]@{ name = 'healing'; scope = 'game'; relativePath = 'bin64\healing.dll' },
             [pscustomobject]@{ name = 'boon'; scope = 'game'; relativePath = 'bin64\boon.dll' },
             [pscustomobject]@{ name = 'extras'; scope = 'game'; relativePath = 'bin64\extras.dll' },
-            [pscustomobject]@{ name = 'citadelClient'; scope = 'install'; relativePath = 'GW2Citadel.dll' },
+            [pscustomobject]@{ name = 'companionClient'; scope = 'install'; relativePath = 'RabbitRunCompanion.dll' },
             [pscustomobject]@{ name = 'recognitionData'; scope = 'data'; relativePath = 'marker-cache\recognition\approved.bin' },
             [pscustomobject]@{ name = 'cacheSchema'; scope = 'data'; relativePath = 'marker-cache\cache-schema.json' }
         )
@@ -2838,7 +2838,7 @@ Describe 'arcDPS and provider compatibility gate' {
         foreach ($definition in $definitions) {
             $prePath = $componentPaths[$definition.name]
             $postPath = switch ($definition.name) {
-                'citadelClient' { $newClient }
+                'companionClient' { $newClient }
                 'cacheSchema' { $expectedSchema }
                 default { $prePath }
             }
@@ -2850,34 +2850,34 @@ Describe 'arcDPS and provider compatibility gate' {
         $manifest = [pscustomobject]@{
             release = [pscustomobject]@{
                 version = '0.2.0-preview.6'
-                downloadUrl = 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/test/two-phase.zip'
+                downloadUrl = 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/test/two-phase.zip'
                 artifacts = @([pscustomobject]@{ name = 'two-phase.zip'; sha256 = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash })
             }
             compatibilitySets = @($preSet, $postSet)
         }
-        Mock Get-GW2CitadelVerifiedManifest { $manifest }
-        Mock Save-GW2CitadelVerifiedManifestSnapshot {
+        Mock Get-RabbitRunCompanionVerifiedManifest { $manifest }
+        Mock Save-RabbitRunCompanionVerifiedManifestSnapshot {
             [pscustomobject]@{ ManifestPath = (Join-Path $updaterRoot 'verified.json'); SignaturePath = (Join-Path $updaterRoot 'verified.json.sig') }
         }
 
-        $first = Invoke-GW2CitadelProductionUpdateCheck -CurrentVersion '0.2.0-preview.5' -ManifestPath 'test-manifest' -SignaturePath 'test-signature' -PublicKeyPath 'test-key' -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -GamePath $gameRoot -InstallRoot $installRoot -DataRoot $dataRoot -InstalledArcVersion 'old' -InstalledArcMd5 'old' -PackageDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $archive -Destination $destination } -MetadataAction { [pscustomobject]@{ Version = 'new'; Md5 = 'new' } } -ArcDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $componentPaths.arcDPS -Destination $destination }
+        $first = Invoke-RabbitRunCompanionProductionUpdateCheck -CurrentVersion '0.2.0-preview.5' -ManifestPath 'test-manifest' -SignaturePath 'test-signature' -PublicKeyPath 'test-key' -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -GamePath $gameRoot -InstallRoot $installRoot -DataRoot $dataRoot -InstalledArcVersion 'old' -InstalledArcMd5 'old' -PackageDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $archive -Destination $destination } -MetadataAction { [pscustomobject]@{ Version = 'new'; Md5 = 'new' } } -ArcDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $componentPaths.arcDPS -Destination $destination }
         $firstPlan = Get-Content -LiteralPath $first.PendingPlanPath -Raw | ConvertFrom-Json
         @($firstPlan.providerEntries).Count | Should Be 0
         $first.ProviderStatus | Should Match 'deferred'
 
-        Mock Assert-GW2CitadelPendingAuthorization { return $null }
-        $installed = Install-GW2CitadelPendingUpdate -PendingPlanPath $first.PendingPlanPath -CurrentVersion '0.2.0-preview.5' -InstallRoot $installRoot -DataRoot $dataRoot -RunningProcessNames @() -ProcessIdentityAction { @() }
+        Mock Assert-RabbitRunCompanionPendingAuthorization { return $null }
+        $installed = Install-RabbitRunCompanionPendingUpdate -PendingPlanPath $first.PendingPlanPath -CurrentVersion '0.2.0-preview.5' -InstallRoot $installRoot -DataRoot $dataRoot -RunningProcessNames @() -ProcessIdentityAction { @() }
         $installed.Status | Should Be 'Installed'
         (Get-FileHash -LiteralPath $componentPaths.cacheSchema -Algorithm SHA256).Hash | Should Be (Get-FileHash -LiteralPath $expectedSchema -Algorithm SHA256).Hash
         (Test-Path -LiteralPath $componentPaths.recognitionData -PathType Leaf) | Should Be $false
 
-        $second = Invoke-GW2CitadelProductionUpdateCheck -CurrentVersion '0.2.0-preview.6' -ManifestPath 'test-manifest' -SignaturePath 'test-signature' -PublicKeyPath 'test-key' -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -GamePath $gameRoot -InstallRoot $installRoot -DataRoot $dataRoot -MetadataAction { [pscustomobject]@{ Version = 'new'; Md5 = 'new' } } -ArcDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $componentPaths.arcDPS -Destination $destination }
+        $second = Invoke-RabbitRunCompanionProductionUpdateCheck -CurrentVersion '0.2.0-preview.6' -ManifestPath 'test-manifest' -SignaturePath 'test-signature' -PublicKeyPath 'test-key' -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -GamePath $gameRoot -InstallRoot $installRoot -DataRoot $dataRoot -MetadataAction { [pscustomobject]@{ Version = 'new'; Md5 = 'new' } } -ArcDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $componentPaths.arcDPS -Destination $destination }
         $secondPlan = Get-Content -LiteralPath $second.PendingPlanPath -Raw | ConvertFrom-Json
 
         $second.PackageStatus | Should Be 'Current'
         $second.ProviderStatus | Should Be 'Verified for staging'
         @($secondPlan.providerEntries).Count | Should Be 8
-        $secondPlan.compatibilitySetId | Should Be (Get-GW2CitadelCompatibilitySetId -Set $postSet)
+        $secondPlan.compatibilitySetId | Should Be (Get-RabbitRunCompanionCompatibilitySetId -Set $postSet)
         $secondPlan.packagePath | Should BeNullOrEmpty
         (Get-Content -LiteralPath (Join-Path $updaterRoot 'arc-observation-state.json') -Raw | ConvertFrom-Json).status | Should Be 'Staged'
     }
@@ -2891,14 +2891,14 @@ Describe 'arcDPS and provider compatibility gate' {
         $targets = @{
             arcDPS = @('game', 'd3d11.dll'); bridge = @('game', 'arcdps_bridge.dll')
             healing = @('game', 'bin64\healing.dll'); boon = @('game', 'bin64\boon.dll')
-            extras = @('game', 'bin64\extras.dll'); citadelClient = @('install', 'GW2Citadel.dll')
+            extras = @('game', 'bin64\extras.dll'); companionClient = @('install', 'RabbitRunCompanion.dll')
             recognitionData = @('data', 'marker-cache\recognition\approved.bin'); cacheSchema = @('data', 'marker-cache\cache-schema.json')
         }
         foreach ($component in $set.components) {
             $component | Add-Member -NotePropertyName scope -NotePropertyValue $targets[$component.name][0]
             $component | Add-Member -NotePropertyName relativePath -NotePropertyValue $targets[$component.name][1]
         }
-        $setId = Get-GW2CitadelCompatibilitySetId -Set $set
+        $setId = Get-RabbitRunCompanionCompatibilitySetId -Set $set
         $manifest = [pscustomobject]@{
             release = [pscustomobject]@{ version = '0.2.0-preview.6' }
             compatibilitySets = @($set)
@@ -2906,18 +2906,18 @@ Describe 'arcDPS and provider compatibility gate' {
         $providerEntries = @($set.components | ForEach-Object {
             [pscustomobject]@{ name = $_.name; stagedName = ($_.name + '.bin'); sha256 = $_.sha256 }
         })
-        Mock Get-GW2CitadelVerifiedManifest { $manifest }
-        Mock Stage-GW2CitadelPackage {
+        Mock Get-RabbitRunCompanionVerifiedManifest { $manifest }
+        Mock Stage-RabbitRunCompanionPackage {
             [pscustomobject]@{ Status = 'Staged'; Version = '0.2.0-preview.6'; PackagePath = (Join-Path $updaterRoot 'staged.zip'); Sha256 = ('9' * 64) }
         }
-        Mock Invoke-GW2CitadelCompatibilityOrchestration {
+        Mock Invoke-RabbitRunCompanionCompatibilityOrchestration {
             [pscustomobject]@{ Status = 'Staged'; SetId = $setId; Path = (Join-Path $updaterRoot 'provider-stage'); Entries = $providerEntries }
         }
-        Mock Save-GW2CitadelVerifiedManifestSnapshot {
+        Mock Save-RabbitRunCompanionVerifiedManifestSnapshot {
             [pscustomobject]@{ ManifestPath = (Join-Path $updaterRoot 'verified.json'); SignaturePath = (Join-Path $updaterRoot 'verified.json.sig') }
         }
 
-        $result = Invoke-GW2CitadelProductionUpdateCheck -CurrentVersion '0.2.0-preview.5' -ManifestPath 'test-manifest' -SignaturePath 'test-signature' -PublicKeyPath 'test-key' -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -GamePath (Join-Path $TestDrive 'package-first-game') -InstallRoot (Join-Path $TestDrive 'package-first-install') -DataRoot (Join-Path $TestDrive 'package-first-data') -InstalledArcVersion 'old' -InstalledArcMd5 'old' -MetadataAction { [pscustomobject]@{ Version = 'new'; Md5 = 'new' } } -ArcDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $arc -Destination $destination }
+        $result = Invoke-RabbitRunCompanionProductionUpdateCheck -CurrentVersion '0.2.0-preview.5' -ManifestPath 'test-manifest' -SignaturePath 'test-signature' -PublicKeyPath 'test-key' -UpdaterRoot $updaterRoot -GameBuild '1.2.3.4' -GamePath (Join-Path $TestDrive 'package-first-game') -InstallRoot (Join-Path $TestDrive 'package-first-install') -DataRoot (Join-Path $TestDrive 'package-first-data') -InstalledArcVersion 'old' -InstalledArcMd5 'old' -MetadataAction { [pscustomobject]@{ Version = 'new'; Md5 = 'new' } } -ArcDownloadAction { param($uri, $destination) Copy-Item -LiteralPath $arc -Destination $destination }
 
         $result.PackageStatus | Should Be 'Staged'
         $result.ProviderStatus | Should Match 'deferred'
@@ -2930,10 +2930,10 @@ Describe 'arcDPS and provider compatibility gate' {
 
 Describe 'Game and bridge safety boundaries' {
     It 'never treats ArenaNet game executables data or package files as managed targets' {
-        (Test-GW2CitadelManagedPath -RelativePath 'Gw2-64.exe') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'Gw2.dat') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'ArenaNet.pkg') | Should Be $false
-        (Test-GW2CitadelManagedPath -RelativePath 'GW2Citadel.dll') | Should Be $true
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'Gw2-64.exe') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'Gw2.dat') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'ArenaNet.pkg') | Should Be $false
+        (Test-RabbitRunCompanionManagedPath -RelativePath 'RabbitRunCompanion.dll') | Should Be $true
     }
 
     It 'rejects a lexical child path that escapes its trusted root through a junction' {
@@ -2944,13 +2944,13 @@ Describe 'Game and bridge safety boundaries' {
         $junction = Join-Path $root 'linked'
         New-Item -ItemType Junction -Path $junction -Target $outside | Out-Null
 
-        (Test-GW2CitadelPathWithinRoot -Root $root -Path (Join-Path $junction 'payload.dll')) | Should Be $false
+        (Test-RabbitRunCompanionPathWithinRoot -Root $root -Path (Join-Path $junction 'payload.dll')) | Should Be $false
     }
 
     It 'pauses add-on installation after a game-build change while launcher or game is active' {
-        $launcher = Get-GW2CitadelGameBuildStatus -PreviousBuild '1.2.3.4' -CurrentBuild '1.2.3.5' -RunningProcessNames @('ArenaNet')
-        $game = Get-GW2CitadelGameBuildStatus -PreviousBuild '1.2.3.4' -CurrentBuild '1.2.3.5' -RunningProcessNames @('Gw2-64')
-        $closed = Get-GW2CitadelGameBuildStatus -PreviousBuild '1.2.3.4' -CurrentBuild '1.2.3.5' -RunningProcessNames @()
+        $launcher = Get-RabbitRunCompanionGameBuildStatus -PreviousBuild '1.2.3.4' -CurrentBuild '1.2.3.5' -RunningProcessNames @('ArenaNet')
+        $game = Get-RabbitRunCompanionGameBuildStatus -PreviousBuild '1.2.3.4' -CurrentBuild '1.2.3.5' -RunningProcessNames @('Gw2-64')
+        $closed = Get-RabbitRunCompanionGameBuildStatus -PreviousBuild '1.2.3.4' -CurrentBuild '1.2.3.5' -RunningProcessNames @()
 
         $launcher.CanInstallAddons | Should Be $false
         $game.CanInstallAddons | Should Be $false
@@ -2958,8 +2958,8 @@ Describe 'Game and bridge safety boundaries' {
     }
 
     It 'refuses bridge repair while Guild Wars 2 is running' {
-        { Assert-GW2CitadelRepairAllowed -RunningProcessNames @('Gw2-64') } | Should Throw
-        { Assert-GW2CitadelRepairAllowed -RunningProcessNames @() } | Should Not Throw
+        { Assert-RabbitRunCompanionRepairAllowed -RunningProcessNames @('Gw2-64') } | Should Throw
+        { Assert-RabbitRunCompanionRepairAllowed -RunningProcessNames @() } | Should Not Throw
     }
 
     It 'backs up and restores a bridge byte-for-byte' {
@@ -2969,9 +2969,9 @@ Describe 'Game and bridge safety boundaries' {
         [IO.File]::WriteAllBytes($bridge, [byte[]](7, 1, 4, 2))
         $originalHash = (Get-FileHash -LiteralPath $bridge -Algorithm SHA256).Hash
 
-        $repair = Install-GW2CitadelBridgeRepair -GamePath $gamePath -PayloadPath $knownBridgePayload -ExpectedSha256 $knownBridgeHash -RunningProcessNames @()
+        $repair = Install-RabbitRunCompanionBridgeRepair -GamePath $gamePath -PayloadPath $knownBridgePayload -ExpectedSha256 $knownBridgeHash -RunningProcessNames @()
         (Get-FileHash -LiteralPath $bridge -Algorithm SHA256).Hash | Should Be $knownBridgeHash
-        Restore-GW2CitadelBridgeBackup -GamePath $gamePath -BackupPath $repair.BackupPath -RunningProcessNames @()
+        Restore-RabbitRunCompanionBridgeBackup -GamePath $gamePath -BackupPath $repair.BackupPath -RunningProcessNames @()
 
         (Get-FileHash -LiteralPath $bridge -Algorithm SHA256).Hash | Should Be $originalHash
     }
@@ -2982,7 +2982,7 @@ Describe 'Game and bridge safety boundaries' {
         Set-Content -LiteralPath (Join-Path $gamePath 'Gw2-64.exe') -Value 'test executable marker'
         Copy-Item -LiteralPath $knownBridgePayload -Destination (Join-Path $gamePath 'arcdps_bridge.dll')
         Set-Content -LiteralPath (Join-Path $gamePath 'arcdps_bridge.ini') -Value "enabled = true`narcDPS = true`nextras = true"
-        $backup = Join-Path $gamePath 'arcdps_bridge.dll.gw2citadel-backup-20260809-000000-0000000'
+        $backup = Join-Path $gamePath 'arcdps_bridge.dll.rabbitrun-backup-20260809-000000-0000000'
         [IO.File]::WriteAllBytes($backup, [byte[]](2, 0, 2, 6))
         $backupHash = (Get-FileHash -LiteralPath $backup -Algorithm SHA256).Hash
 
@@ -3001,7 +3001,7 @@ Describe 'Game and bridge safety boundaries' {
         Set-Content -LiteralPath (Join-Path $cacheRoot 'recognition\old.bin') -Value 'old cache'
         Set-Content -LiteralPath $outside -Value 'keep'
 
-        $result = Repair-GW2CitadelCacheSchema -DataRoot $dataRoot -ExpectedVersion 1 -DisposableRelativePaths @('marker-cache\recognition')
+        $result = Repair-RabbitRunCompanionCacheSchema -DataRoot $dataRoot -ExpectedVersion 1 -DisposableRelativePaths @('marker-cache\recognition')
 
         $result.Rebuilt | Should Be $true
         ((Get-Content -LiteralPath (Join-Path $cacheRoot 'cache-schema.json') -Raw | ConvertFrom-Json).schemaVersion) | Should Be 1
@@ -3012,9 +3012,9 @@ Describe 'Game and bridge safety boundaries' {
     It 'writes identical canonical cache-schema bytes without a per-install timestamp' {
         $firstRoot = Join-Path $TestDrive ('canonical-schema-a-' + [guid]::NewGuid().ToString('N'))
         $secondRoot = Join-Path $TestDrive ('canonical-schema-b-' + [guid]::NewGuid().ToString('N'))
-        Repair-GW2CitadelCacheSchema -DataRoot $firstRoot -ExpectedVersion 7 -DisposableRelativePaths @() | Out-Null
+        Repair-RabbitRunCompanionCacheSchema -DataRoot $firstRoot -ExpectedVersion 7 -DisposableRelativePaths @() | Out-Null
         Start-Sleep -Milliseconds 20
-        Repair-GW2CitadelCacheSchema -DataRoot $secondRoot -ExpectedVersion 7 -DisposableRelativePaths @() | Out-Null
+        Repair-RabbitRunCompanionCacheSchema -DataRoot $secondRoot -ExpectedVersion 7 -DisposableRelativePaths @() | Out-Null
         $firstSchema = Join-Path $firstRoot 'marker-cache\cache-schema.json'
         $secondSchema = Join-Path $secondRoot 'marker-cache\cache-schema.json'
 
@@ -3028,7 +3028,7 @@ Describe 'Game and bridge safety boundaries' {
         New-Item -ItemType Directory -Path (Split-Path -Parent $legacyRecognition) -Force | Out-Null
         Set-Content -LiteralPath (Join-Path $legacyRoot 'marker-cache\cache-schema.json') -Value '{"schemaVersion":7,"rebuiltUtc":"legacy"}'
         Set-Content -LiteralPath $legacyRecognition -Value 'keep signed data'
-        Repair-GW2CitadelCacheSchema -DataRoot $legacyRoot -ExpectedVersion 7 -DisposableRelativePaths @('marker-cache\recognition') | Out-Null
+        Repair-RabbitRunCompanionCacheSchema -DataRoot $legacyRoot -ExpectedVersion 7 -DisposableRelativePaths @('marker-cache\recognition') | Out-Null
 
         (Get-FileHash -LiteralPath (Join-Path $legacyRoot 'marker-cache\cache-schema.json') -Algorithm SHA256).Hash | Should Be (Get-FileHash -LiteralPath $firstSchema -Algorithm SHA256).Hash
         (Get-Content -LiteralPath $legacyRecognition -Raw).Trim() | Should Be 'keep signed data'
@@ -3041,7 +3041,7 @@ Describe 'Game and bridge safety boundaries' {
         Set-Content -LiteralPath (Join-Path $dataRoot 'marker-cache\cache-schema.json') -Value '{"schemaVersion":true}'
         Set-Content -LiteralPath (Join-Path $recognition 'stale.bin') -Value 'stale cache'
 
-        Repair-GW2CitadelCacheSchema -DataRoot $dataRoot -ExpectedVersion 7 -DisposableRelativePaths @('marker-cache\recognition') | Out-Null
+        Repair-RabbitRunCompanionCacheSchema -DataRoot $dataRoot -ExpectedVersion 7 -DisposableRelativePaths @('marker-cache\recognition') | Out-Null
 
         (Test-Path -LiteralPath (Join-Path $recognition 'stale.bin')) | Should Be $false
         ((Get-Content -LiteralPath (Join-Path $dataRoot 'marker-cache\cache-schema.json') -Raw | ConvertFrom-Json).schemaVersion) | Should Be 7
@@ -3056,41 +3056,41 @@ Describe 'Patcher 2 owned-extension compatibility file gate' {
         $script:gateUpdaterRoot = Join-Path $script:gateCaseRoot 'updater'
         New-Item -ItemType Directory -Path $script:gateGameRoot, $script:gateInstallRoot, $script:gateUpdaterRoot -Force | Out-Null
         New-TestProviderPe -Path (Join-Path $script:gateGameRoot 'Gw2-64.exe') -Exports @('dummy')
-        New-TestProviderPe -Path (Join-Path $script:gateInstallRoot 'GW2Citadel.exe') -Exports @('dummy')
-        Set-Content -LiteralPath (Join-Path $script:gateGameRoot 'arcdps_gw2citadel.dll') -Value 'owned extension bytes'
-        $script:gateExtensionHash = (Get-FileHash -LiteralPath (Join-Path $script:gateGameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash
+        New-TestProviderPe -Path (Join-Path $script:gateInstallRoot 'RabbitRunCompanion.exe') -Exports @('dummy')
+        Set-Content -LiteralPath (Join-Path $script:gateGameRoot 'arcdps_rabbitrun.dll') -Value 'owned extension bytes'
+        $script:gateExtensionHash = (Get-FileHash -LiteralPath (Join-Path $script:gateGameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash
     }
 
     It 'journals an unknown-build disable without mutating while any relevant process is active' {
-        $journalPath = Set-GW2CitadelOwnedExtensionGateIntent -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -DesiredState Disabled -ExpectedSha256 $script:gateExtensionHash
+        $journalPath = Set-RabbitRunCompanionOwnedExtensionGateIntent -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -DesiredState Disabled -ExpectedSha256 $script:gateExtensionHash
 
-        (Test-Path -LiteralPath (Join-Path $script:gateGameRoot 'arcdps_gw2citadel.dll') -PathType Leaf) | Should Be $true
-        { Invoke-GW2CitadelOwnedExtensionGate -JournalPath $journalPath -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -RunningProcessNames @('Gw2-64') } | Should Throw
-        (Test-Path -LiteralPath (Join-Path $script:gateGameRoot 'arcdps_gw2citadel.dll') -PathType Leaf) | Should Be $true
+        (Test-Path -LiteralPath (Join-Path $script:gateGameRoot 'arcdps_rabbitrun.dll') -PathType Leaf) | Should Be $true
+        { Invoke-RabbitRunCompanionOwnedExtensionGate -JournalPath $journalPath -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -RunningProcessNames @('Gw2-64') } | Should Throw
+        (Test-Path -LiteralPath (Join-Path $script:gateGameRoot 'arcdps_rabbitrun.dll') -PathType Leaf) | Should Be $true
         (Get-Content -LiteralPath $journalPath -Raw | ConvertFrom-Json).status | Should Be 'Prepared'
     }
 
     It 'disables and later re-enables the exact owned extension through a recoverable journal' {
-        $journalPath = Set-GW2CitadelOwnedExtensionGateIntent -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -DesiredState Disabled -ExpectedSha256 $script:gateExtensionHash
+        $journalPath = Set-RabbitRunCompanionOwnedExtensionGateIntent -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -DesiredState Disabled -ExpectedSha256 $script:gateExtensionHash
 
-        { Invoke-GW2CitadelOwnedExtensionGate -JournalPath $journalPath -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -RunningProcessNames @() -AfterAtomicMoveAction { throw 'simulated interruption after rename' } } | Should Throw
-        (Test-Path -LiteralPath (Join-Path $script:gateGameRoot 'arcdps_gw2citadel.dll') -PathType Leaf) | Should Be $false
+        { Invoke-RabbitRunCompanionOwnedExtensionGate -JournalPath $journalPath -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -RunningProcessNames @() -AfterAtomicMoveAction { throw 'simulated interruption after rename' } } | Should Throw
+        (Test-Path -LiteralPath (Join-Path $script:gateGameRoot 'arcdps_rabbitrun.dll') -PathType Leaf) | Should Be $false
 
-        $recovered = Invoke-GW2CitadelOwnedExtensionGate -JournalPath $journalPath -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -RunningProcessNames @()
+        $recovered = Invoke-RabbitRunCompanionOwnedExtensionGate -JournalPath $journalPath -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -RunningProcessNames @()
         $recovered.Status | Should Be 'Committed'
         (Get-FileHash -LiteralPath $recovered.DisabledPath -Algorithm SHA256).Hash | Should Be $script:gateExtensionHash
 
-        $enableJournal = Set-GW2CitadelOwnedExtensionGateIntent -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -DesiredState Enabled -ExpectedSha256 $script:gateExtensionHash
-        $enabled = Invoke-GW2CitadelOwnedExtensionGate -JournalPath $enableJournal -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -RunningProcessNames @()
+        $enableJournal = Set-RabbitRunCompanionOwnedExtensionGateIntent -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -DesiredState Enabled -ExpectedSha256 $script:gateExtensionHash
+        $enabled = Invoke-RabbitRunCompanionOwnedExtensionGate -JournalPath $enableJournal -GamePath $script:gateGameRoot -InstallRoot $script:gateInstallRoot -UpdaterRoot $script:gateUpdaterRoot -RunningProcessNames @()
 
         $enabled.Status | Should Be 'Committed'
-        (Get-FileHash -LiteralPath (Join-Path $script:gateGameRoot 'arcdps_gw2citadel.dll') -Algorithm SHA256).Hash | Should Be $script:gateExtensionHash
+        (Get-FileHash -LiteralPath (Join-Path $script:gateGameRoot 'arcdps_rabbitrun.dll') -Algorithm SHA256).Hash | Should Be $script:gateExtensionHash
         (Test-Path -LiteralPath $enabled.DisabledPath) | Should Be $false
     }
 
     It 'keeps the optional legacy healing provider and configuration outside the exact superseded allowlist' {
-        ($script:GW2CitadelSupersededProviders -ccontains 'arcdps_healing_stats.dll') | Should Be $false
-        ($script:GW2CitadelSupersededProviderConfigurations -ccontains 'arcdps_healing_stats.ini') | Should Be $false
+        ($script:RabbitRunCompanionSupersededProviders -ccontains 'arcdps_healing_stats.dll') | Should Be $false
+        ($script:RabbitRunCompanionSupersededProviderConfigurations -ccontains 'arcdps_healing_stats.ini') | Should Be $false
     }
 }
 
