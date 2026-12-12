@@ -1,4 +1,7 @@
-RabbitRunCompanion 0.2.9.6
+RabbitRunCompanion 0.0.0.1
+- First release under the new name Rabbit Run Companion (formerly GW2Citadel 0.2.9.6). Settings, map data and a saved API key carry over automatically, and the old arcdps_gw2citadel.dll plugin is replaced by arcdps_rabbitrun.dll.
+
+GW2Citadel 0.2.9.6
 
 - APP UPDATES automatically checks the studio's latest Windows release at startup and every ten minutes. New versions download in the background and restart on request while Guild Wars 2 stays open. Subsequent launches can use the Rabbit Run Companion Start menu shortcut.
 
