@@ -114,4 +114,19 @@ public sealed class CompanionPluginTests : IDisposable
         Assert.Equal(new byte[] { 8 }, File.ReadAllBytes(Path.Combine(_game, CompanionPlugin.FileName)));
         Assert.Equal(new byte[] { 7 }, File.ReadAllBytes(Directory.GetFiles(_game, CompanionPlugin.LegacyFileName + ".companion-backup-*").Single()));
     }
+
+    [Fact]
+    public void PutsTheOldPluginBackWhenTheNewOneCannotBeInstalled()
+    {
+        string legacy = Path.Combine(_game, CompanionPlugin.LegacyFileName);
+        File.WriteAllBytes(legacy, new byte[] { 7 });
+        // Something in the way of the new file name makes the final move fail.
+        Directory.CreateDirectory(Path.Combine(_game, CompanionPlugin.FileName));
+
+        Assert.False(CompanionPlugin.TryAutoUpdate(_game, new byte[] { 8 }, () => false, Now));
+
+        Assert.Equal(new byte[] { 7 }, File.ReadAllBytes(legacy)); // still working, and tried again next start
+        Assert.Empty(Directory.GetFiles(_game, CompanionPlugin.LegacyFileName + ".companion-backup-*"));
+        Assert.Empty(Directory.GetFiles(_game, "*.companion-new"));
+    }
 }

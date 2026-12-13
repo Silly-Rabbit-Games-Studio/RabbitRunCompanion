@@ -70,22 +70,24 @@ public static class CompanionPlugin
         if (bundled.Length == 0) throw new InvalidDataException("This copy of the app has no built-in plugin.");
         if (!IsGameFolder(folder)) throw new DirectoryNotFoundException("Guild Wars 2 was not found in that folder.");
 
-        // The plugin used to be arcdps_gw2citadel.dll. Rename it out of arcDPS's way (this works even
-        // while the game has it loaded), so arcDPS never loads the old and new plugin together.
-        string? legacyBackup = null;
-        string legacy = Path.Combine(folder, LegacyFileName);
-        if (File.Exists(legacy))
-        {
-            legacyBackup = legacy + ".companion-backup-" + now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-            File.Move(legacy, legacyBackup);
-        }
-
+        // Stage the new copy first, so a failed write (for example a full disk) leaves everything as it was.
         string target = Path.Combine(folder, FileName);
         string temp = target + ".companion-new";
         File.WriteAllBytes(temp, bundled);
         string? backup = null;
+
+        // The plugin used to be arcdps_gw2citadel.dll. Rename it out of arcDPS's way (this works even
+        // while the game has it loaded), so arcDPS never loads the old and new plugin together.
+        string? legacyBackup = null;
+        string legacy = Path.Combine(folder, LegacyFileName);
         try
         {
+            if (File.Exists(legacy))
+            {
+                legacyBackup = legacy + ".companion-backup-" + now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+                File.Move(legacy, legacyBackup);
+            }
+
             if (File.Exists(target))
             {
                 if (SHA256.HashData(File.ReadAllBytes(target)).AsSpan().SequenceEqual(SHA256.HashData(bundled)))
@@ -108,6 +110,14 @@ public static class CompanionPlugin
             {
                 File.Move(temp, target);
             }
+        }
+        catch
+        {
+            // Never leave the game folder with no plugin: if the new copy didn't land, put the old one back
+            // so the migration is tried again on the next start.
+            if (legacyBackup is not null && !File.Exists(target) && !File.Exists(legacy) && File.Exists(legacyBackup))
+                File.Move(legacyBackup, legacy);
+            throw;
         }
         finally
         {
