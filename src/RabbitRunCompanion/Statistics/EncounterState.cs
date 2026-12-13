@@ -142,7 +142,7 @@ public sealed class EncounterState
                 ActorIdentity healer = Identity(pair.Key.Healer);
                 return new HealingStat(
                     pair.Key.Healer,
-                    pair.Key.Healer == 0 ? "You" : healer.DisplayName,
+                    pair.Key.Healer == 0 ? Loc.T("You") : healer.DisplayName,
                     Identity(pair.Key.Target).DisplayName,
                     pair.Key.Healer == 0 ? string.Empty : ProfessionFor(pair.Key.Healer, healer),
                     pair.Value.Skill,
@@ -177,8 +177,8 @@ public sealed class EncounterState
             combat,
             healing,
             boons,
-            npcs.Where(x => x.Type != "WvW Siege").OrderByDescending(x => x.DamageTaken).ToArray(),
-            npcs.Where(x => x.Type == "WvW Siege").OrderByDescending(x => x.DamageTaken).ToArray(),
+            npcs.Where(x => x.Type != Loc.T("WvW Siege")).OrderByDescending(x => x.DamageTaken).ToArray(),
+            npcs.Where(x => x.Type == Loc.T("WvW Siege")).OrderByDescending(x => x.DamageTaken).ToArray(),
             StartedAt,
             LastActivityAt,
             Duration)
@@ -209,7 +209,7 @@ public sealed class EncounterState
     private void AddDamage(NormalizedCombatEvent record)
     {
         ulong actorId = record.Actor!.Id;
-        string target = record.Target is null ? "NPC/Enemy" : Identity(record.Target.Id).DisplayName;
+        string target = record.Target is null ? Loc.T("NPC/Enemy") : Identity(record.Target.Id).DisplayName;
         var previous = _damage.GetValueOrDefault(actorId);
         _damage[actorId] = (previous.Amount + record.Amount, target);
         if (record.Target is not null)
@@ -229,7 +229,7 @@ public sealed class EncounterState
         var previous = _healing.GetValueOrDefault(key);
         _healing[key] = (
             previous.Amount + record.Amount,
-            string.IsNullOrWhiteSpace(record.SkillName) ? previous.Skill ?? "Healing effect" : record.SkillName);
+            string.IsNullOrWhiteSpace(record.SkillName) ? previous.Skill ?? Loc.T("Healing effect") : record.SkillName);
     }
 
     private void AddBoon(NormalizedCombatEvent record)
@@ -355,7 +355,7 @@ public sealed class EncounterState
     private ActorIdentity Identity(ulong id) =>
         _identities.TryGetValue(id, out ActorIdentity? value)
             ? value
-            : new ActorIdentity(id, "Unknown", "Unknown", ActorKind.Npc, false);
+            : new ActorIdentity(id, Loc.T("Unknown"), Loc.T("Unknown"), ActorKind.Npc, false);
 
     // Pets and summons of every profession (ranger pets, minions, clones, turrets, mechs, spirits...)
     // are tied to the player who owns them through arcDPS's master instance id.
@@ -398,5 +398,5 @@ public sealed class EncounterState
         _squad.Contains(id) || (_observations.TryGetValue(id, out NormalizedActor? actor) && actor.IsSelf);
 
     private string ProfessionFor(ulong id, ActorIdentity identity) =>
-        OwnerOf(id, identity) is { } owner ? $"NPC Pet/Summon - {owner.Profession}" : identity.Profession;
+        OwnerOf(id, identity) is { } owner ? Loc.F("NPC Pet/Summon - {0}", owner.Profession) : identity.Profession;
 }

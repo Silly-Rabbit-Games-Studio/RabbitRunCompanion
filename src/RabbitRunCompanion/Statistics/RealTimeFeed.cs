@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Statistics;
 
@@ -64,13 +65,13 @@ public sealed class RealTimeFeed
         string target = record.Target?.DisplayName ?? string.Empty;
         string summary = record.Kind switch
         {
-            NormalizedEventKind.Damage => $"{record.Amount.ToString("N0", CultureInfo.InvariantCulture)} damage",
-            NormalizedEventKind.Healing => $"{record.Amount.ToString("N0", CultureInfo.InvariantCulture)} healing",
-            NormalizedEventKind.Boon => $"{record.SkillName}: {record.DurationMilliseconds.ToString("N0", CultureInfo.InvariantCulture)} ms",
-            NormalizedEventKind.Agent => $"Observed {actor}",
-            NormalizedEventKind.GroupJoin => $"{actor} joined",
-            NormalizedEventKind.GroupUpdate => $"{actor} updated",
-            NormalizedEventKind.GroupLeave => $"{actor} left",
+            NormalizedEventKind.Damage => Loc.F("{0} damage", record.Amount.ToString("N0", CultureInfo.InvariantCulture)),
+            NormalizedEventKind.Healing => Loc.F("{0} healing", record.Amount.ToString("N0", CultureInfo.InvariantCulture)),
+            NormalizedEventKind.Boon => Loc.F("{0}: {1} ms", record.SkillName, record.DurationMilliseconds.ToString("N0", CultureInfo.InvariantCulture)),
+            NormalizedEventKind.Agent => Loc.F("Observed {0}", actor),
+            NormalizedEventKind.GroupJoin => Loc.F("{0} joined", actor),
+            NormalizedEventKind.GroupUpdate => Loc.F("{0} updated", actor),
+            NormalizedEventKind.GroupLeave => Loc.F("{0} left", actor),
             _ => string.IsNullOrWhiteSpace(record.Status) ? record.Kind.ToString() : record.Status
         };
         return new RealTimeEntry(

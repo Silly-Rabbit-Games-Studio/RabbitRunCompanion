@@ -4,6 +4,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Updates;
 
@@ -37,7 +38,7 @@ public sealed class CompatibilityStore
     {
         string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (string.IsNullOrWhiteSpace(localData))
-            throw new InvalidOperationException("A private local application-data directory is required for compatibility state.");
+            throw new InvalidOperationException(Loc.T("A private local application-data directory is required for compatibility state."));
         return new CompatibilityStore(Path.Combine(localData, "RabbitRunCompanion", "Updater", "compatibility.json"));
     }
 

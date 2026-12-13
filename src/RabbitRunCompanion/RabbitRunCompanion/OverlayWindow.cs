@@ -103,7 +103,7 @@ public partial class OverlayWindow : Window
 				bool flag = GameDetector.IsRunning();
 				MumbleState state = _mumble.TryRead().RequireRunningGame(flag);
 				Brush brush = (state.IsConnected ? ConnectedBrush : (flag ? GameOnlyBrush : DisconnectedBrush));
-				string text = (state.IsConnected ? "Guild Wars 2 and Mumble Link connected" : (flag ? "Guild Wars 2 detected; Mumble Link unavailable" : "Guild Wars 2 not detected"));
+				string text = (state.IsConnected ? Loc.T("Guild Wars 2 and Mumble Link connected") : (flag ? Loc.T("Guild Wars 2 detected; Mumble Link unavailable") : Loc.T("Guild Wars 2 not detected")));
 				if (brush != previousBrush)
 				{
 					Ellipse linkIndicator = LinkIndicator;
@@ -142,7 +142,7 @@ public partial class OverlayWindow : Window
 
 	private static TextBlock? FindVersionLabel(DependencyObject node)
 	{
-		if (node is TextBlock text && text.Text.StartsWith("RABBIT RUN v", StringComparison.OrdinalIgnoreCase))
+		if (node is TextBlock text && (text.Text.StartsWith("RABBIT RUN v", StringComparison.OrdinalIgnoreCase) || text.Text.StartsWith(Loc.T("RABBIT RUN v"), StringComparison.OrdinalIgnoreCase)))
 			return text;
 		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
 			if (FindVersionLabel(VisualTreeHelper.GetChild(node, i)) is TextBlock label)
@@ -161,8 +161,8 @@ public partial class OverlayWindow : Window
 		if (_versionLabel == null)
 			return;
 		string? ready = _studioUpdates?.ReadyVersion;
-		_versionLabel.Text = ready == null ? $"RABBIT RUN v{InstalledVersion}" : $"UPDATE v{ready}";
-		_versionLabel.ToolTip = ready == null ? null : $"Open the update to v{ready}. Installed version: {InstalledVersion}.";
+		_versionLabel.Text = ready == null ? Loc.F("RABBIT RUN v{0}", InstalledVersion) : Loc.F("UPDATE v{0}", ready);
+		_versionLabel.ToolTip = ready == null ? null : Loc.F("Open the update to v{0}. Installed version: {1}.", ready, InstalledVersion);
 		_versionLabel.Cursor = ready == null ? null : Cursors.Hand;
 	}
 
@@ -198,35 +198,35 @@ public partial class OverlayWindow : Window
 			PlacementTarget = (sender as UIElement),
 			Placement = PlacementMode.Bottom
 		};
-		contextMenu.Items.Add(MakeActionItem(_map.IsVisible ? "HIDE MAP" : "SHOW MAP", delegate
+		contextMenu.Items.Add(MakeActionItem(_map.IsVisible ? Loc.T("HIDE MAP") : Loc.T("SHOW MAP"), delegate
 		{
 			Toggle(_map);
 		}));
-		contextMenu.Items.Add(MakeActionItem("MAP EVENTS & LAYERS", _map.OpenControls));
-		contextMenu.Items.Add(MakeActionItem("SWITCH LOCAL / ZONE / WORLD MAP", _map.ToggleMapView));
+		contextMenu.Items.Add(MakeActionItem(Loc.T("MAP EVENTS & LAYERS"), _map.OpenControls));
+		contextMenu.Items.Add(MakeActionItem(Loc.T("SWITCH LOCAL / ZONE / WORLD MAP"), _map.ToggleMapView));
 		contextMenu.Items.Add(new Separator());
-		contextMenu.Items.Add(MakeStatisticsItem("COMBAT METER", StatisticsTab.Personal));
-		contextMenu.Items.Add(MakeStatisticsItem("ARCDPS / EXTENSION", StatisticsTab.Combat));
-		contextMenu.Items.Add(MakeStatisticsItem("HEALING", StatisticsTab.Healing));
-		contextMenu.Items.Add(MakeStatisticsItem("BOONS", StatisticsTab.Boons));
-		contextMenu.Items.Add(MakeStatisticsItem("BOON UPTIME", StatisticsTab.BoonUptime));
-		contextMenu.Items.Add(MakeStatisticsItem("NPCS", StatisticsTab.Npcs));
-		contextMenu.Items.Add(MakeStatisticsItem("WVW SIEGE", StatisticsTab.Siege));
-		contextMenu.Items.Add(MakeStatisticsItem("REAL TIME", StatisticsTab.RealTime));
+		contextMenu.Items.Add(MakeStatisticsItem(Loc.T("COMBAT METER"), StatisticsTab.Personal));
+		contextMenu.Items.Add(MakeStatisticsItem(Loc.T("ARCDPS / EXTENSION"), StatisticsTab.Combat));
+		contextMenu.Items.Add(MakeStatisticsItem(Loc.T("HEALING"), StatisticsTab.Healing));
+		contextMenu.Items.Add(MakeStatisticsItem(Loc.T("BOONS"), StatisticsTab.Boons));
+		contextMenu.Items.Add(MakeStatisticsItem(Loc.T("BOON UPTIME"), StatisticsTab.BoonUptime));
+		contextMenu.Items.Add(MakeStatisticsItem(Loc.T("NPCS"), StatisticsTab.Npcs));
+		contextMenu.Items.Add(MakeStatisticsItem(Loc.T("WVW SIEGE"), StatisticsTab.Siege));
+		contextMenu.Items.Add(MakeStatisticsItem(Loc.T("REAL TIME"), StatisticsTab.RealTime));
 		contextMenu.Items.Add(MakeColumnDetailSliderItem());
 		contextMenu.Items.Add(new Separator());
-		contextMenu.Items.Add(MakeActionItem("TOOLS AND GUIDES", delegate
+		contextMenu.Items.Add(MakeActionItem(Loc.T("TOOLS AND GUIDES"), delegate
 		{
 			OpenTools(sender, e);
 		}));
-		contextMenu.Items.Add(MakeActionItem("ADD-ON SETUP", delegate
+		contextMenu.Items.Add(MakeActionItem(Loc.T("ADD-ON SETUP"), delegate
 		{
 			OpenSetup(sender, e);
 		}));
-		contextMenu.Items.Add(MakeActionItem("APP UPDATES", OpenStudioUpdates));
+		contextMenu.Items.Add(MakeActionItem(Loc.T("APP UPDATES"), OpenStudioUpdates));
 		contextMenu.Items.Add(new Separator());
-		contextMenu.Items.Add(MakeActionItem("RESET ENCOUNTER", _statistics.ResetEncounter));
-		contextMenu.Items.Add(MakeActionItem("CLEAR REAL TIME FEED", _statistics.ClearRealTimeFeed));
+		contextMenu.Items.Add(MakeActionItem(Loc.T("RESET ENCOUNTER"), _statistics.ResetEncounter));
+		contextMenu.Items.Add(MakeActionItem(Loc.T("CLEAR REAL TIME FEED"), _statistics.ClearRealTimeFeed));
 		contextMenu.Items.Add(MakeAutoResetSliderItem());
 		contextMenu.IsOpen = true;
 	}
@@ -247,7 +247,14 @@ public partial class OverlayWindow : Window
 		void ApplyLevel()
 		{
 			var level = (ColumnDetailLevel)(int)Math.Round(slider.Value);
-			label.Text = $"COLUMN DETAIL: {level.ToString().ToUpperInvariant()}";
+			string levelName = level switch
+				{
+					ColumnDetailLevel.Essential => Loc.T("ESSENTIAL"),
+					ColumnDetailLevel.Standard => Loc.T("STANDARD"),
+					ColumnDetailLevel.Detailed => Loc.T("DETAILED"),
+					_ => level.ToString().ToUpperInvariant()
+				};
+				label.Text = Loc.F("COLUMN DETAIL: {0}", levelName);
 			_statistics.SetColumnDetail(level);
 			_settings = SettingsStore.LoadOrCreate() with { ColumnDetail = level };
 			SettingsStore.Save(_settings);
@@ -262,12 +269,12 @@ public partial class OverlayWindow : Window
 
 	private MenuItem MakeAutoResetSliderItem()
 	{
-		var label = new TextBlock { Text = "AUTO RESET: 5 MINUTES", Margin = new Thickness(4, 2, 4, 2) };
+		var label = new TextBlock { Text = Loc.F("AUTO RESET: {0} MINUTES", 5), Margin = new Thickness(4, 2, 4, 2) };
 		var slider = new Slider { Minimum = 1, Maximum = 30, Value = 5, TickFrequency = 1, IsSnapToTickEnabled = true, Width = 180, Margin = new Thickness(6, 2, 6, 6) };
 		slider.ValueChanged += delegate
 		{
 			int minutes = MapControlSettings.ClampResetMinutes((int)Math.Round(slider.Value));
-			label.Text = $"AUTO RESET: {minutes} MINUTES";
+			label.Text = Loc.F("AUTO RESET: {0} MINUTES", minutes);
 			_statistics.SetEncounterTimeout(minutes);
 		};
 		var panel = new StackPanel();
@@ -284,14 +291,14 @@ public partial class OverlayWindow : Window
 			Placement = PlacementMode.Bottom,
 			Items =
 			{
-			(object)MakeStatisticsItem("COMBAT METER", StatisticsTab.Personal),
-				(object)MakeStatisticsItem("ARCDPS / EXTENSION", StatisticsTab.Combat),
-				(object)MakeStatisticsItem("HEALING", StatisticsTab.Healing),
-				(object)MakeStatisticsItem("BOONS", StatisticsTab.Boons),
-				(object)MakeStatisticsItem("BOON UPTIME", StatisticsTab.BoonUptime),
-				(object)MakeStatisticsItem("NPCS", StatisticsTab.Npcs),
-				(object)MakeStatisticsItem("WVW SIEGE", StatisticsTab.Siege),
-				(object)MakeStatisticsItem("REAL TIME", StatisticsTab.RealTime)
+			(object)MakeStatisticsItem(Loc.T("COMBAT METER"), StatisticsTab.Personal),
+				(object)MakeStatisticsItem(Loc.T("ARCDPS / EXTENSION"), StatisticsTab.Combat),
+				(object)MakeStatisticsItem(Loc.T("HEALING"), StatisticsTab.Healing),
+				(object)MakeStatisticsItem(Loc.T("BOONS"), StatisticsTab.Boons),
+				(object)MakeStatisticsItem(Loc.T("BOON UPTIME"), StatisticsTab.BoonUptime),
+				(object)MakeStatisticsItem(Loc.T("NPCS"), StatisticsTab.Npcs),
+				(object)MakeStatisticsItem(Loc.T("WVW SIEGE"), StatisticsTab.Siege),
+				(object)MakeStatisticsItem(Loc.T("REAL TIME"), StatisticsTab.RealTime)
 			},
 			IsOpen = true
 		};
@@ -414,8 +421,8 @@ public partial class OverlayWindow : Window
 		}
 		if (_studioUpdateWindow != null)
 			_studioUpdateWindow.Topmost = _stayOnTop;
-		TopmostButton.Content = (_stayOnTop ? "TOP" : "SHOW");
-		TopmostButton.ToolTip = (_stayOnTop ? "Place Rabbit Run Companion behind Guild Wars 2." : "Bring Rabbit Run Companion back on top of Guild Wars 2.");
+		TopmostButton.Content = (_stayOnTop ? Loc.T("TOP") : Loc.T("SHOW"));
+		TopmostButton.ToolTip = (_stayOnTop ? Loc.T("Place Rabbit Run Companion behind Guild Wars 2.") : Loc.T("Bring Rabbit Run Companion back on top of Guild Wars 2."));
 	}
 
 	private void ResetCombat(object sender, RoutedEventArgs e)

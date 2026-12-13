@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Map;
 
@@ -26,7 +27,7 @@ public static class WvwMatchResolver
             team == CompetitiveTeam.None ? new WvwTeamScores(0, 0, 0) : document.Scores,
             team != CompetitiveTeam.None && map is not null ? map.Objectives : [],
             updatedAt,
-            team == CompetitiveTeam.None ? "Current WvW team is not in this match." : "WVW API READY")
+            team == CompetitiveTeam.None ? Loc.T("Current WvW team is not in this match.") : Loc.T("WVW API READY"))
         {
             MapId = mapId,
             HomeTeamId = team == CompetitiveTeam.None ? 0 : map?.HomeTeamId ?? 0,

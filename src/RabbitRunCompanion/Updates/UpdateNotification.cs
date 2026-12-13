@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.Json;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Updates;
 
@@ -23,10 +24,10 @@ public sealed record UpdateNotification(
     bool RequiresConfirmation = false,
     string ActionLabel = "")
 {
-    public const string CombatReadyTitle = "Combat compatibility verified";
-    public const string OfficialArcDpsActionLabel = "Install verified arcDPS update";
-    public const string UnknownBuildMessage =
-        "GW2 update detected - combat temporarily paused; maps and API remain available.";
+    public static string CombatReadyTitle => Loc.T("Combat compatibility verified");
+    public static string OfficialArcDpsActionLabel => Loc.T("Install verified arcDPS update");
+    public static string UnknownBuildMessage =>
+        Loc.T("GW2 update detected - combat temporarily paused; maps and API remain available.");
 
     public string Identity => string.Join(
         "\u001f",
@@ -38,10 +39,10 @@ public sealed record UpdateNotification(
 
     public static UpdateNotification ForOfficialArcDps(string version) => new(
         UpdateNotificationKind.Verified,
-        "Verified arcDPS update",
+        Loc.T("Verified arcDPS update"),
         string.IsNullOrWhiteSpace(version)
-            ? "A verified official arcDPS update is ready. Review and confirm installation."
-            : $"Official arcDPS {version} is verified and ready. Review and confirm installation.",
+            ? Loc.T("A verified official arcDPS update is ready. Review and confirm installation.")
+            : Loc.F("Official arcDPS {0} is verified and ready. Review and confirm installation.", version),
         RequiresConfirmation: true,
         ActionLabel: OfficialArcDpsActionLabel);
 
@@ -52,36 +53,36 @@ public sealed record UpdateNotification(
             ? new(
                 UpdateNotificationKind.Verified,
                 CombatReadyTitle,
-                "GW2, official arcDPS, and the Rabbit Run Companion extension passed compatibility checks.")
+                Loc.T("GW2, official arcDPS, and the Rabbit Run Companion extension passed compatibility checks."))
             : new(
                 UpdateNotificationKind.CompatibilityPending,
-                "Compatibility pending",
+                Loc.T("Compatibility pending"),
                 UnknownBuildMessage);
     }
 
     public static UpdateNotification ForUpdateDetected(string message) => new(
         UpdateNotificationKind.UpdateDetected,
-        "Update detected",
+        Loc.T("Update detected"),
         message);
 
     public static UpdateNotification ForWaitingForGameExit() => new(
         UpdateNotificationKind.WaitingForGameExit,
-        "Waiting for game exit",
-        "The verified update will install after Guild Wars 2 and Rabbit Run Companion close.");
+        Loc.T("Waiting for game exit"),
+        Loc.T("The verified update will install after Guild Wars 2 and Rabbit Run Companion close."));
 
     public static UpdateNotification ForInstalled() => new(
         UpdateNotificationKind.Installed,
-        "Update installed",
-        "The verified update was installed successfully.");
+        Loc.T("Update installed"),
+        Loc.T("The verified update was installed successfully."));
 
     public static UpdateNotification ForRolledBack() => new(
         UpdateNotificationKind.RolledBack,
-        "Update rolled back",
-        "The previous verified installation was restored after an update could not complete.");
+        Loc.T("Update rolled back"),
+        Loc.T("The previous verified installation was restored after an update could not complete."));
 
     public static UpdateNotification ForActionRequired(string message) => new(
         UpdateNotificationKind.ActionRequired,
-        "Action required",
+        Loc.T("Action required"),
         message);
 }
 
@@ -145,7 +146,7 @@ public sealed class OfficialArcDpsConfirmation
     public void Authorize()
     {
         if (!RequiresAuthorization)
-            throw new InvalidOperationException("The pending update does not contain an official arcDPS replacement.");
+            throw new InvalidOperationException(Loc.T("The pending update does not contain an official arcDPS replacement."));
         lock (_sync)
             _authorization = new PendingAuthorization(
                 GetPendingPlanSha256(),
@@ -270,7 +271,7 @@ public sealed class UpdateNotificationMonitor
     {
         string localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (string.IsNullOrWhiteSpace(localData))
-            throw new InvalidOperationException("A private local application-data directory is required for update status.");
+            throw new InvalidOperationException(Loc.T("A private local application-data directory is required for update status."));
         return new UpdateNotificationMonitor(
             Path.Combine(localData, "RabbitRunCompanion", "Updater"),
             compatibility,
@@ -300,7 +301,7 @@ public sealed class UpdateNotificationMonitor
                 error is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
             {
                 return UpdateNotification.ForActionRequired(
-                    "The pending verified update action could not be read safely.");
+                    Loc.T("The pending verified update action could not be read safely."));
             }
         }
     }
@@ -330,15 +331,15 @@ public sealed class UpdateNotificationMonitor
                         ? UpdateNotification.ForWaitingForGameExit()
                         : new(
                             UpdateNotificationKind.Verified,
-                            "Verified update ready",
-                            "A signed Rabbit Run Companion update is ready and will install after the app closes.");
+                            Loc.T("Verified update ready"),
+                            Loc.T("A signed Rabbit Run Companion update is ready and will install after the app closes."));
                 }
 
                 if (arc?.Status == "Installed")
                     return UpdateNotification.ForInstalled();
                 if (arc?.Status == "Compatibility Pending")
                     return UpdateNotification.ForUpdateDetected(
-                        "An official arcDPS update was detected and is awaiting compatible signed evidence.");
+                        Loc.T("An official arcDPS update was detected and is awaiting compatible signed evidence."));
 
                 return compatibility;
             }
@@ -346,7 +347,7 @@ public sealed class UpdateNotificationMonitor
                 error is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
             {
                 return UpdateNotification.ForActionRequired(
-                    "Update state could not be verified. Combat remains paused; maps and API remain available.");
+                    Loc.T("Update state could not be verified. Combat remains paused; maps and API remain available."));
             }
         }
     }
@@ -360,7 +361,7 @@ public sealed class UpdateNotificationMonitor
                 error is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
             {
                 return UpdateNotification.ForActionRequired(
-                    "The last update result could not be verified. Review the updater log before retrying.");
+                    Loc.T("The last update result could not be verified. Review the updater log before retrying."));
             }
         }
     }

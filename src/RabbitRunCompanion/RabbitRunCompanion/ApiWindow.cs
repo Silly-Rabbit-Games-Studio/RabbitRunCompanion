@@ -28,7 +28,7 @@ public sealed class ApiWindow : Window
 		base.Background = new SolidColorBrush(Color.FromRgb(22, 28, 37));
 		Button button = new Button
 		{
-			Content = "SAVE & CONNECT",
+			Content = Loc.T("SAVE & CONNECT"),
 			Margin = new Thickness(0.0, 8.0, 8.0, 8.0),
 			Padding = new Thickness(10.0, 6.0, 10.0, 6.0)
 		};
@@ -38,7 +38,7 @@ public sealed class ApiWindow : Window
 		};
 		Button button2 = new Button
 		{
-			Content = "CLEAR KEY",
+			Content = Loc.T("CLEAR KEY"),
 			Margin = new Thickness(0.0, 8.0, 0.0, 8.0),
 			Padding = new Thickness(10.0, 6.0, 10.0, 6.0)
 		};
@@ -46,7 +46,7 @@ public sealed class ApiWindow : Window
 		{
 			CredentialStore.Clear();
 			_key.Clear();
-			_status.Text = "Saved API key removed.";
+			_status.Text = Loc.T("Saved API key removed.");
 		};
 		StackPanel stackPanel = new StackPanel
 		{
@@ -60,21 +60,21 @@ public sealed class ApiWindow : Window
 		};
 		stackPanel2.Children.Add(new TextBlock
 		{
-			Text = "GUILD WARS 2 API",
+			Text = Loc.T("GUILD WARS 2 API"),
 			Foreground = new SolidColorBrush(Color.FromRgb(230, 185, 92)),
 			FontSize = 18.0,
 			FontWeight = FontWeights.Bold
 		});
 		stackPanel2.Children.Add(new TextBlock
 		{
-			Text = "Public game data works without a key. Private character, build, and equipment information requires an ArenaNet API key with account, characters, and builds permissions.",
+			Text = Loc.T("Public game data works without a key. Private character, build, and equipment information requires an ArenaNet API key with account, characters, and builds permissions."),
 			TextWrapping = TextWrapping.Wrap,
 			Foreground = new SolidColorBrush(Color.FromRgb(190, 200, 212)),
 			Margin = new Thickness(0.0, 8.0, 0.0, 12.0)
 		});
 		stackPanel2.Children.Add(new TextBlock
 		{
-			Text = "API key (stored in Windows Credential Manager):",
+			Text = Loc.T("API key (stored in Windows Credential Manager):"),
 			Foreground = Brushes.White
 		});
 		stackPanel2.Children.Add(_key);
@@ -110,7 +110,7 @@ public sealed class ApiWindow : Window
 		}
 		catch (Exception ex)
 		{
-			_status.Text = "Public API unavailable: " + ex.Message;
+			_status.Text = Loc.F("Public API unavailable: {0}", ex.Message);
 		}
 	}
 
@@ -118,19 +118,19 @@ public sealed class ApiWindow : Window
 	{
 		if (string.IsNullOrWhiteSpace(_key.Password))
 		{
-			_status.Text = "Enter an ArenaNet API key first.";
+			_status.Text = Loc.T("Enter an ArenaNet API key first.");
 			return;
 		}
 		try
 		{
 			CredentialStore.Save(_key.Password.Trim());
-			_status.Text = "Connecting securely to ArenaNet...";
+			_status.Text = Loc.T("Connecting securely to ArenaNet...");
 			TextBlock status = _status;
 			status.Text = await _api.LoadAccountSummaryAsync(_key.Password);
 		}
 		catch (Exception ex)
 		{
-			_status.Text = "API connection failed: " + ex.Message;
+			_status.Text = Loc.F("API connection failed: {0}", ex.Message);
 		}
 	}
 }

@@ -1,3 +1,5 @@
+using RabbitRunCompanion.Core;
+
 namespace RabbitRunCompanion.Map;
 
 public sealed record WvwMatchChoice(string MatchId, int RedTeamId, int BlueTeamId, int GreenTeamId)
@@ -6,7 +8,7 @@ public sealed record WvwMatchChoice(string MatchId, int RedTeamId, int BlueTeamI
     public string BlueTeamName => WvwApiClient.TeamName(BlueTeamId);
     public string GreenTeamName => WvwApiClient.TeamName(GreenTeamId);
     public int LookupTeamId => RedTeamId;
-    public string DisplayName => $"{MatchId}  |  Red: {RedTeamName}, Blue: {BlueTeamName}, Green: {GreenTeamName}";
+    public string DisplayName => Loc.F("{0}  |  Red: {1}, Blue: {2}, Green: {3}", MatchId, RedTeamName, BlueTeamName, GreenTeamName);
 }
 
 public sealed record WvwAccountContext(
@@ -21,5 +23,5 @@ public sealed record WvwAccountContext(
     public int MatchmakingId => TeamId;
     public string DisplayTeamName => !string.IsNullOrWhiteSpace(TeamName)
         ? TeamName
-        : TeamId > 0 ? $"WvW Team {TeamId}" : "WvW team unavailable";
+        : TeamId > 0 ? Loc.F("WvW Team {0}", TeamId) : Loc.T("WvW team unavailable");
 }

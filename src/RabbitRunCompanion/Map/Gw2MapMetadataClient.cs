@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Map;
 
@@ -35,7 +36,7 @@ public sealed class Gw2MapMetadataClient
 
         return new MapMetadata(
             id.GetInt32(),
-            root.TryGetProperty("name", out var name) ? name.GetString()?.Trim() ?? $"Map {id.GetInt32()}" : $"Map {id.GetInt32()}",
+            root.TryGetProperty("name", out var name) ? name.GetString()?.Trim() ?? Loc.F("Map {0}", id.GetInt32()) : Loc.F("Map {0}", id.GetInt32()),
             root.TryGetProperty("type", out var type) ? type.GetString() ?? "Unknown" : "Unknown",
             root.TryGetProperty("default_floor", out var floor) ? floor.GetInt32() : 1,
             root.TryGetProperty("continent_id", out var continent) ? continent.GetInt32() : 1,

@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Updates;
 
@@ -20,7 +21,7 @@ public sealed class StudioUpdateService : IDisposable
     private Timer? _timer;
     private bool _disposed;
     private volatile StudioRelease? _ready;
-    private volatile string _status = "Waiting to check for Rabbit Run Companion updates.";
+    private volatile string _status = Loc.T("Waiting to check for Rabbit Run Companion updates.");
 
     public event Action? Changed;
     public string Status => _status;
@@ -74,30 +75,30 @@ public sealed class StudioUpdateService : IDisposable
             await _operation.WaitAsync(token).ConfigureAwait(false);
             try
             {
-                SetStatus("Checking for Rabbit Run Companion updates…");
+                SetStatus(Loc.T("Checking for Rabbit Run Companion updates…"));
                 StudioRelease? release = await _latest(token).ConfigureAwait(false);
                 token.ThrowIfCancellationRequested();
                 if (release == null || release.Version <= _installed)
                 {
                     _ready = null;
-                    SetStatus(release == null ? "No Rabbit Run Companion release is available." : $"Rabbit Run Companion {_installed} is up to date.");
+                    SetStatus(release == null ? Loc.T("No Rabbit Run Companion release is available.") : Loc.F("Rabbit Run Companion {0} is up to date.", _installed));
                     return;
                 }
 
                 if (release != _ready)
                 {
                     _ready = null;
-                    SetStatus($"Downloading Rabbit Run Companion {release.Version}…");
+                    SetStatus(Loc.F("Downloading Rabbit Run Companion {0}…", release.Version));
                     await _stage(release, token).ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
                     _ready = release;
                 }
-                SetStatus($"Rabbit Run Companion {release.Version} is ready. Restart the app to update.");
+                SetStatus(Loc.F("Rabbit Run Companion {0} is ready. Restart the app to update.", release.Version));
             }
             finally { _operation.Release(); }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-        catch (Exception error) { SetStatus($"Update check failed. {error.Message}"); }
+        catch (Exception error) { SetStatus(Loc.F("Update check failed. {0}", error.Message)); }
     }
 
     public async Task<string?> PrepareRestartAsync()
@@ -110,18 +111,18 @@ public sealed class StudioUpdateService : IDisposable
             {
                 var release = _ready;
                 if (release == null) return null;
-                SetStatus($"Verifying Rabbit Run Companion {release.Version} before restart…");
+                SetStatus(Loc.F("Verifying Rabbit Run Companion {0} before restart…", release.Version));
                 try
                 {
                     string executable = await _stage(release, token).ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
-                    SetStatus($"Rabbit Run Companion {release.Version} is ready to open.");
+                    SetStatus(Loc.F("Rabbit Run Companion {0} is ready to open.", release.Version));
                     return executable;
                 }
                 catch (Exception error) when (!token.IsCancellationRequested)
                 {
                     _ready = null;
-                    SetStatus($"Could not verify the update. {error.Message}");
+                    SetStatus(Loc.F("Could not verify the update. {0}", error.Message));
                     return null;
                 }
             }

@@ -38,8 +38,8 @@ public sealed class MapOverlayWindow : Window
     private DateTimeOffset _nextSectors;
     private readonly Canvas _visibleMarkerCanvas = new() { ClipToBounds = true };
     private readonly Canvas _objectiveCanvas = new() { ClipToBounds = true };
-    private readonly TextBlock _status = MakeText("Waiting for Guild Wars 2 and Mumble Link...", 11, Brushes.White);
-    private readonly TextBlock _visibleMarkerStatus = MakeText("VISIBLE MARKERS: PAUSED", 9, Brushes.LightGray, FontWeights.Bold, new Thickness(7, 0, 4, 0));
+    private readonly TextBlock _status = MakeText(Loc.T("Waiting for Guild Wars 2 and Mumble Link..."), 11, Brushes.White);
+    private readonly TextBlock _visibleMarkerStatus = MakeText(Loc.F("VISIBLE MARKERS: {0}", Loc.T("PAUSED")), 9, Brushes.LightGray, FontWeights.Bold, new Thickness(7, 0, 4, 0));
     private readonly TextBlock _north = MakeCompass("N");
     private readonly TextBlock _east = MakeCompass("E");
     private readonly TextBlock _south = MakeCompass("S");
@@ -106,7 +106,7 @@ public sealed class MapOverlayWindow : Window
         _visibleMarkerSettings = visibleMarkerSettings ?? new VisibleMarkerSettings();
         _followTeamId = Math.Max(0, wvwFollowTeamId);
         _controls = new MapControlSettings { VisibleMarkers = _visibleMarkerSettings };
-        Title = "Rabbit Run Companion Native Minimap";
+        Title = Loc.T("Rabbit Run Companion Native Minimap");
         Width = 420;
         Height = 420;
         MinWidth = 280;
@@ -130,25 +130,25 @@ public sealed class MapOverlayWindow : Window
         string cacheRoot = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RabbitRunCompanion", "MapCache");
         _tileCache = new MapTileCache(_tiles, cacheRoot);
 
-        _eventsButton = SmallButton("EVENTS OFF");
+        _eventsButton = SmallButton(Loc.T("EVENTS OFF"));
         _eventsButton.Click += (_, _) => ApplyControls(_controls with { EventsEnabled = !_controls.EventsEnabled });
-        _viewButton = SmallButton("MAP: LOCAL");
+        _viewButton = SmallButton(VisibleMarkerPresentationPolicy.ViewLabel(MapViewMode.Local));
         _viewButton.Click += (_, _) =>
         {
             MapViewMode mode = MapControlSettings.ToggleView(_controls.ViewMode);
             ApplyControls(_controls with { ViewMode = mode });
         };
-        var layersButton = SmallButton("LAYERS");
+        var layersButton = SmallButton(Loc.T("LAYERS"));
         layersButton.Click += (_, _) => OpenControls();
         var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Background = new SolidColorBrush(Color.FromArgb(235, 22, 28, 37)) };
         toolbar.Children.Add(_eventsButton);
         toolbar.Children.Add(_viewButton);
         toolbar.Children.Add(layersButton);
         var zoomIn = SmallButton("+");
-        zoomIn.ToolTip = "Zoom in (or scroll the mouse wheel over the map)";
+        zoomIn.ToolTip = Loc.T("Zoom in (or scroll the mouse wheel over the map)");
         zoomIn.Click += (_, _) => ZoomBy(1);
         var zoomOut = SmallButton("−");
-        zoomOut.ToolTip = "Zoom out (zooming out far enough shows the whole map)";
+        zoomOut.ToolTip = Loc.T("Zoom out (zooming out far enough shows the whole map)");
         zoomOut.Click += (_, _) => ZoomBy(-1);
         toolbar.Children.Add(zoomIn);
         toolbar.Children.Add(zoomOut);
@@ -173,7 +173,7 @@ public sealed class MapOverlayWindow : Window
             StrokeThickness = 2,
             Visibility = Visibility.Collapsed,
             IsHitTestVisible = false,
-            ToolTip = "Your active Commander tag (Mumble Link)"
+            ToolTip = Loc.T("Your active Commander tag (Mumble Link)")
         };
 
         _mapLayer = new Grid { ClipToBounds = true };
@@ -193,7 +193,7 @@ public sealed class MapOverlayWindow : Window
         _mapLayer.Children.Add(_west);
         _informationText.TextWrapping = TextWrapping.Wrap;
         var information = new StackPanel();
-        _followTeamButton = SmallButton("Follow a WvW team");
+        _followTeamButton = SmallButton(Loc.T("Follow a WvW team"));
         _followTeamButton.Visibility = Visibility.Collapsed;
         _followTeamButton.HorizontalAlignment = HorizontalAlignment.Left;
         _followTeamButton.Click += async (_, _) => await ShowPublicTeamMenuAsync();
@@ -341,7 +341,7 @@ public sealed class MapOverlayWindow : Window
             _mapCanvas.Children.Clear();
             _lastMarkerView = null;
             ClearVisibleMarkers("PAUSED");
-            _status.Text = gameRunning ? "Guild Wars 2 detected - waiting for Mumble Link" : "Waiting for Guild Wars 2 and Mumble Link";
+            _status.Text = gameRunning ? Loc.T("Guild Wars 2 detected - waiting for Mumble Link") : Loc.T("Waiting for Guild Wars 2 and Mumble Link");
             _informationPanel.Visibility = Visibility.Collapsed;
             return;
         }
@@ -457,11 +457,11 @@ public sealed class MapOverlayWindow : Window
             if (metadata is null)
             {
                 _retryTilesAfter = DateTimeOffset.UtcNow.AddSeconds(15);
-                _status.Text = $"Map {state.MapId} - waiting for ArenaNet map data";
+                _status.Text = Loc.F("Map {0} - waiting for ArenaNet map data", state.MapId);
                 return;
             }
             MapPoint point = MapCoordinateConverter.ToContinent(state.AvatarPosition, metadata);
-            if (!point.IsValid) { _status.Text = $"{metadata.Name} - position unavailable"; return; }
+            if (!point.IsValid) { _status.Text = Loc.F("{0} - position unavailable", metadata.Name); return; }
             double facing = MapCoordinateConverter.FacingDegrees(state.AvatarFront);
             double viewWidth = Math.Max(1, _mapLayer.ActualWidth);
             double viewHeight = Math.Max(1, _mapLayer.ActualHeight);
@@ -470,7 +470,7 @@ public sealed class MapOverlayWindow : Window
             if (!_userChoseView)
             {
                 _controls = _controls with { ViewMode = mode == MapMode.Wvw ? MapViewMode.Zone : MapViewMode.Local };
-                _viewButton.Content = $"MAP: {_controls.ViewMode.ToString().ToUpperInvariant()}";
+                _viewButton.Content = VisibleMarkerPresentationPolicy.ViewLabel(_controls.ViewMode);
             }
             MapRectangle? overview = _controls.ViewMode switch
             {
@@ -563,17 +563,17 @@ public sealed class MapOverlayWindow : Window
         catch (HttpRequestException) when (_renderGenerations.IsCurrent(generation))
         {
             _retryTilesAfter = DateTimeOffset.UtcNow.AddSeconds(15);
-            _status.Text = "Map image unavailable - cached tiles will still work";
+            _status.Text = Loc.T("Map image unavailable - cached tiles will still work");
         }
         catch (IOException) when (_renderGenerations.IsCurrent(generation))
         {
             _retryTilesAfter = DateTimeOffset.UtcNow.AddSeconds(15);
-            _status.Text = "Map cache unavailable";
+            _status.Text = Loc.T("Map cache unavailable");
         }
         catch (JsonException) when (_renderGenerations.IsCurrent(generation))
         {
             _retryTilesAfter = DateTimeOffset.UtcNow.AddSeconds(15);
-            _status.Text = "Waiting for readable map data from ArenaNet";
+            _status.Text = Loc.T("Waiting for readable map data from ArenaNet");
         }
         finally
         {
@@ -612,7 +612,7 @@ public sealed class MapOverlayWindow : Window
         _userChoseView = true;
         CancelRender();
         _controls = _controls with { ViewMode = MapViewMode.Local };
-        _viewButton.Content = "MAP: LOCAL";
+        _viewButton.Content = VisibleMarkerPresentationPolicy.ViewLabel(MapViewMode.Local);
         _zoom = target;
         _lastRenderedZoom = -1;
     }
@@ -635,11 +635,11 @@ public sealed class MapOverlayWindow : Window
     private string MapStatus(string name, MapPoint point)
     {
         string text = StatusText(name, point, TyrianClock.GetPhase(DateTimeOffset.UtcNow));
-        if (ShowTerrain) return text + "  |  Terrain: " + _terrain!.Source.Credit;
-        if (ShowSectorOverview) return text + "  |  Live sectors · terrain " +
-            (_terrainRequest != null ? "loading" : "unavailable");
+        if (ShowTerrain) return text + "  |  " + Loc.F("Terrain: {0}", _terrain!.Source.Credit);
+        if (ShowSectorOverview) return text + "  |  " + (_terrainRequest != null
+            ? Loc.T("Live sectors · terrain loading") : Loc.T("Live sectors · terrain unavailable"));
         if (!_missingTiles) return text;
-        return text + (_sectors == null ? "  |  Terrain tiles unavailable" : "  |  Partial terrain • current sector outlines");
+        return text + "  |  " + (_sectors == null ? Loc.T("Terrain tiles unavailable") : Loc.T("Partial terrain • current sector outlines"));
     }
 
     private void CancelRender()
@@ -783,8 +783,8 @@ public sealed class MapOverlayWindow : Window
         _controls = settings;
         Volatile.Write(ref _visibleMarkerSettings, settings.VisibleMarkers);
         if (viewChanged && settings.ViewMode == MapViewMode.Local) _zoom = MaximumLocalZoom();
-        _eventsButton.Content = settings.EventsEnabled ? "EVENTS ON" : "EVENTS OFF";
-        _viewButton.Content = $"MAP: {settings.ViewMode.ToString().ToUpperInvariant()}";
+        _eventsButton.Content = settings.EventsEnabled ? Loc.T("EVENTS ON") : Loc.T("EVENTS OFF");
+        _viewButton.Content = VisibleMarkerPresentationPolicy.ViewLabel(settings.ViewMode);
         _lastRenderedZoom = -1;
         _dailyRefreshAfter = DateTimeOffset.MinValue;
         PersistVisibleMarkerSettings(settings.VisibleMarkers);
@@ -961,7 +961,7 @@ public sealed class MapOverlayWindow : Window
 
     private void UpdateVisibleMarkerStatus(string status)
     {
-        _visibleMarkerStatus.Text = $"VISIBLE MARKERS: {status}";
+        _visibleMarkerStatus.Text = Loc.F("VISIBLE MARKERS: {0}", VisibleMarkerPresentationPolicy.StatusLabel(status));
         _visibleMarkerStatus.Foreground = status switch
         {
             "READY" => new SolidColorBrush(Color.FromRgb(92, 201, 132)),
@@ -1043,11 +1043,11 @@ public sealed class MapOverlayWindow : Window
         }
         catch (IOException)
         {
-            _visibleMarkerStatus.ToolTip = "Visible marker settings could not be saved.";
+            _visibleMarkerStatus.ToolTip = Loc.T("Visible marker settings could not be saved.");
         }
         catch (UnauthorizedAccessException)
         {
-            _visibleMarkerStatus.ToolTip = "Visible marker settings could not be saved.";
+            _visibleMarkerStatus.ToolTip = Loc.T("Visible marker settings could not be saved.");
         }
     }
 
@@ -1069,7 +1069,7 @@ public sealed class MapOverlayWindow : Window
                 confirm: () => MessageBox.Show(
                     this,
                     VisibleMarkerDiagnosticPolicy.ConfirmationText(destination),
-                    "Confirm cropped minimap diagnostic",
+                    Loc.T("Confirm cropped minimap diagnostic"),
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning,
                     MessageBoxResult.No) == MessageBoxResult.Yes,
@@ -1077,7 +1077,7 @@ public sealed class MapOverlayWindow : Window
         }
         catch (Exception exception)
         {
-            PostDiagnosticMessage("Cropped minimap not saved", exception.Message);
+            PostDiagnosticMessage(Loc.T("Cropped minimap not saved"), exception.Message);
             return Task.CompletedTask;
         }
     }
@@ -1091,7 +1091,7 @@ public sealed class MapOverlayWindow : Window
         try
         {
             lifetimeToken.ThrowIfCancellationRequested();
-            _visibleMarkerStatus.Text = "VISIBLE MARKERS: DIAGNOSTIC ARMED";
+            _visibleMarkerStatus.Text = Loc.T("VISIBLE MARKERS: DIAGNOSTIC ARMED");
             diagnosticCancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetimeToken);
             diagnosticCancellation.CancelAfter(TimeSpan.FromSeconds(10));
             capture = new WindowsMinimapCapture();
@@ -1110,8 +1110,8 @@ public sealed class MapOverlayWindow : Window
                 {
                     SaveCroppedFrame(frame, destination);
                     PostDiagnosticMessage(
-                        "Cropped minimap saved",
-                        $"Saved one cropped minimap frame to:{Environment.NewLine}{destination}");
+                        Loc.T("Cropped minimap saved"),
+                        Loc.T("Saved one cropped minimap frame to:") + Environment.NewLine + destination);
                     return;
                 }
 
@@ -1123,20 +1123,20 @@ public sealed class MapOverlayWindow : Window
         catch (OperationCanceledException) when (!lifetimeToken.IsCancellationRequested)
         {
             PostDiagnosticMessage(
-                "Cropped minimap not saved",
-                "No frame was written. Focus Guild Wars 2 and try the diagnostic again.");
+                Loc.T("Cropped minimap not saved"),
+                Loc.T("No frame was written. Focus Guild Wars 2 and try the diagnostic again."));
         }
         catch (IOException exception)
         {
-            PostDiagnosticMessage("Cropped minimap not saved", exception.Message);
+            PostDiagnosticMessage(Loc.T("Cropped minimap not saved"), exception.Message);
         }
         catch (UnauthorizedAccessException exception)
         {
-            PostDiagnosticMessage("Cropped minimap not saved", exception.Message);
+            PostDiagnosticMessage(Loc.T("Cropped minimap not saved"), exception.Message);
         }
         catch (Exception exception)
         {
-            PostDiagnosticMessage("Cropped minimap not saved", exception.Message);
+            PostDiagnosticMessage(Loc.T("Cropped minimap not saved"), exception.Message);
         }
         finally
         {
@@ -1218,13 +1218,13 @@ public sealed class MapOverlayWindow : Window
         var sections = new System.Collections.Generic.List<string>();
         _followTeamButton.Visibility = _wvwStatus.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         string teamLabel = _followTeamId > 0
-            ? $"Following {WvwApiClient.TeamName(_followTeamId)} · Change team" : "Follow a WvW team";
+            ? Loc.F("Following {0} · Change team", WvwApiClient.TeamName(_followTeamId)) : Loc.T("Follow a WvW team");
         if (!Equals(_followTeamButton.Content, teamLabel)) _followTeamButton.Content = teamLabel;
         if (_wvwStatus.Length != 0) sections.Add(_wvwStatus);
         if (_controls.EventsEnabled)
-            sections.Add("EVENTS\nReviewed schedule entries will appear here. Live PvE instance state is not available from the public API.");
+            sections.Add(Loc.T("EVENTS") + "\n" + Loc.T("Reviewed schedule entries will appear here. Live PvE instance state is not available from the public API."));
         if (_controls.DailiesEnabled)
-            sections.Add("DAILIES\n" + _dailyStatus);
+            sections.Add(Loc.T("DAILIES") + "\n" + _dailyStatus);
 
         string text = string.Join("\n\n", sections);
         if (_informationText.Text != text) _informationText.Text = text;
@@ -1239,13 +1239,13 @@ public sealed class MapOverlayWindow : Window
             string? key = CredentialStore.Load();
             if (string.IsNullOrWhiteSpace(key))
             {
-                _dailyStatus = "Add your Guild Wars 2 API key under API & Tools.";
+                _dailyStatus = Loc.T("Add your Guild Wars 2 API key under API & Tools.");
                 _dailyRefreshAfter = DateTimeOffset.UtcNow.AddSeconds(30);
                 return;
             }
-            if (_dailyStatus.Length == 0) _dailyStatus = "Loading daily objectives...";
+            if (_dailyStatus.Length == 0) _dailyStatus = Loc.T("Loading daily objectives...");
             var daily = await _dailyClient.GetAsync(key, CancellationToken.None);
-            var lines = new System.Collections.Generic.List<string> { $"Daily progress {daily.MetaCurrent}/{daily.MetaComplete}" };
+            var lines = new System.Collections.Generic.List<string> { Loc.F("Daily progress {0}/{1}", daily.MetaCurrent, daily.MetaComplete) };
             foreach (var objective in daily.Objectives)
                 lines.Add($"{(objective.Claimed ? "✓" : "•")} {objective.Title}  {objective.ProgressCurrent}/{objective.ProgressComplete}");
             _dailyStatus = string.Join(Environment.NewLine, lines);
@@ -1253,7 +1253,7 @@ public sealed class MapOverlayWindow : Window
         }
         catch (Exception error) when (IsMapDataUnavailable(error))
         {
-            _dailyStatus = "Daily objectives are unavailable. Check the API key permissions and connection.";
+            _dailyStatus = Loc.T("Daily objectives are unavailable. Check the API key permissions and connection.");
             _dailyRefreshAfter = DateTimeOffset.UtcNow.AddSeconds(30);
         }
         finally { _dailyLoading = false; }
@@ -1263,7 +1263,7 @@ public sealed class MapOverlayWindow : Window
     {
         using var request = new CancellationTokenSource();
         _wvwRequest = request;
-        if (_wvwStatus.Length == 0) _wvwStatus = "WORLD VS. WORLD\nLoading objectives for this map...";
+        if (_wvwStatus.Length == 0) _wvwStatus = Loc.T("WORLD VS. WORLD") + "\n" + Loc.T("Loading objectives for this map...");
         try
         {
             WvwAccountContext? account = null;
@@ -1298,7 +1298,7 @@ public sealed class MapOverlayWindow : Window
             if (!Current()) return;
             _competitiveState = null;
             _wvwAccount = null;
-            _wvwStatus = "WORLD VS. WORLD\nObjective data is temporarily unavailable.";
+            _wvwStatus = Loc.T("WORLD VS. WORLD") + "\n" + Loc.T("Objective data is temporarily unavailable.");
             ApplyCompetitiveTeamAppearance(CompetitiveTeam.None);
             RenderWvwObjectives();
         }
@@ -1329,9 +1329,9 @@ public sealed class MapOverlayWindow : Window
         };
         _openTeamMenu = menu;
         menu.Closed += (_, _) => { if (ReferenceEquals(_openTeamMenu, menu)) _openTeamMenu = null; };
-        menu.Items.Add(TeamOption(0, "Use my account or show objective locations only"));
+        menu.Items.Add(TeamOption(0, Loc.T("Use my account or show objective locations only")));
         menu.Items.Add(new Separator());
-        var loading = new MenuItem { Header = "Loading public WvW matches...", IsEnabled = false };
+        var loading = new MenuItem { Header = Loc.T("Loading public WvW matches..."), IsEnabled = false };
         menu.Items.Add(loading);
         using var request = new CancellationTokenSource();
         RoutedEventHandler closed = (_, _) => request.Cancel();
@@ -1343,7 +1343,7 @@ public sealed class MapOverlayWindow : Window
             if (!menu.IsOpen || request.IsCancellationRequested) return;
             if (choices.Count == 0)
             {
-                loading.Header = "No public matches available. Reopen to retry.";
+                loading.Header = Loc.T("No public matches available. Reopen to retry.");
                 return;
             }
             menu.Items.Remove(loading);
@@ -1353,7 +1353,7 @@ public sealed class MapOverlayWindow : Window
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
         catch (Exception error) when (IsMapDataUnavailable(error))
         {
-            loading.Header = "Public matches unavailable. Reopen to retry.";
+            loading.Header = Loc.T("Public matches unavailable. Reopen to retry.");
         }
         finally { menu.Closed -= closed; }
     }
@@ -1361,9 +1361,9 @@ public sealed class MapOverlayWindow : Window
     private MenuItem MatchMenu(WvwMatchChoice match)
     {
         var item = new MenuItem { Header = match.DisplayName };
-        item.Items.Add(TeamOption(match.RedTeamId, $"Red · {match.RedTeamName}"));
-        item.Items.Add(TeamOption(match.BlueTeamId, $"Blue · {match.BlueTeamName}"));
-        item.Items.Add(TeamOption(match.GreenTeamId, $"Green · {match.GreenTeamName}"));
+        item.Items.Add(TeamOption(match.RedTeamId, Loc.F("Red · {0}", match.RedTeamName)));
+        item.Items.Add(TeamOption(match.BlueTeamId, Loc.F("Blue · {0}", match.BlueTeamName)));
+        item.Items.Add(TeamOption(match.GreenTeamId, Loc.F("Green · {0}", match.GreenTeamName)));
         return item;
     }
 
@@ -1385,8 +1385,8 @@ public sealed class MapOverlayWindow : Window
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
         {
-            MessageBox.Show(this, "Rabbit Run Companion will follow this team for this session. The selection could not be saved.",
-                "WvW team", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Loc.T("Rabbit Run Companion will follow this team for this session. The selection could not be saved."),
+                Loc.T("WvW team"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         ResetWvw();
         _ = RefreshInformationAsync();
@@ -1455,7 +1455,7 @@ public sealed class MapOverlayWindow : Window
             "Camp" => "C", "Tower" => "T", "Keep" => "K", "Castle" => "Cs", "Ruins" => "R",
             "Spawn" => "S", "Mercenary" => "M", "Resource" => "Su", _ => "•"
         };
-        string ownership = !live ? "Ownership unavailable" : owner == CompetitiveTeam.None ? "Neutral" : WvwStatusFormatter.TeamName(owner);
+        string ownership = !live ? Loc.T("Ownership unavailable") : owner == CompetitiveTeam.None ? Loc.T("Neutral") : WvwStatusFormatter.TeamName(owner);
         var label = MakeText(symbol, 10, color, FontWeights.Bold);
         label.HorizontalAlignment = HorizontalAlignment.Center;
         label.VerticalAlignment = VerticalAlignment.Center;
@@ -1465,7 +1465,7 @@ public sealed class MapOverlayWindow : Window
             CornerRadius = new CornerRadius(objective.Type is "Camp" or "Ruins" ? 8 : 2),
             BorderBrush = color, Background = Brushes.Black, BorderThickness = new Thickness(1),
             Child = label, Tag = position,
-            ToolTip = $"{objective.Name} ({objective.Type})\n{ownership}"
+            ToolTip = Loc.F("{0} ({1})", objective.Name, objective.Type) + "\n" + ownership
         };
     }
 
@@ -1479,16 +1479,16 @@ public sealed class MapOverlayWindow : Window
             _ => Color.FromRgb(92, 201, 132)
         });
         _playerArrow.ToolTip = team == CompetitiveTeam.None
-            ? "Your current position"
-            : $"Your current position - {WvwStatusFormatter.TeamName(team)} team";
+            ? Loc.T("Your current position")
+            : Loc.F("Your current position - {0} team", WvwStatusFormatter.TeamName(team));
     }
 
     private string StatusText(string mapName, MapPoint point, string phase)
     {
         if (_competitiveState is { HasLiveOwnership: true, HomeTeamId: > 0 } match && match.MapId == _metadata?.Id)
             mapName = $"{WvwApiClient.TeamName(match.HomeTeamId)} {mapName}";
-        string events = _controls.EventsEnabled ? "  |  Events: schedule unavailable" : string.Empty;
-        return $"{mapName}  |  {point.X:0}, {point.Y:0}  |  Zoom {_zoom}  |  {phase}{events}";
+        string events = _controls.EventsEnabled ? "  |  " + Loc.T("Events: schedule unavailable") : string.Empty;
+        return Loc.F("{0}  |  {1:0}, {2:0}  |  Zoom {3}  |  {4}{5}", mapName, point.X, point.Y, _zoom, phase, events);
     }
 
     private static TextBlock MakeCompass(string text) => MakeText(text, 13, new SolidColorBrush(Color.FromRgb(230, 185, 92)), FontWeights.Bold, new Thickness(8));
@@ -1587,7 +1587,7 @@ public static class VisibleMarkerPresentationPolicy
                 marker.Kind,
                 marker.Position,
                 ColorFor(marker.Kind),
-                $"{LabelFor(marker.Kind)} - VISIBLE / APPROXIMATE"));
+                Loc.F("{0} - VISIBLE / APPROXIMATE", LabelFor(marker.Kind))));
         }
 
         return new VisibleMarkerPresentation("READY", activeLocation, markers.ToImmutable());
@@ -1622,14 +1622,30 @@ public static class VisibleMarkerPresentationPolicy
 
     private static string LabelFor(MarkerKind kind) => kind switch
     {
-        MarkerKind.Commander => "Commander tag",
-        MarkerKind.PartyAndSquad => "Party / squad member",
-        MarkerKind.Mentor => "Mentor tag",
-        MarkerKind.SquadMarker => "Squad map marker",
-        MarkerKind.TeamRed => "Red team marker",
-        MarkerKind.TeamGreen => "Green team marker",
-        MarkerKind.TeamBlue => "Blue team marker",
-        _ => "Friendly marker"
+        MarkerKind.Commander => Loc.T("Commander tag"),
+        MarkerKind.PartyAndSquad => Loc.T("Party / squad member"),
+        MarkerKind.Mentor => Loc.T("Mentor tag"),
+        MarkerKind.SquadMarker => Loc.T("Squad map marker"),
+        MarkerKind.TeamRed => Loc.T("Red team marker"),
+        MarkerKind.TeamGreen => Loc.T("Green team marker"),
+        MarkerKind.TeamBlue => Loc.T("Blue team marker"),
+        _ => Loc.T("Friendly marker")
+    };
+
+    internal static string ViewLabel(MapViewMode mode) => mode switch
+    {
+        MapViewMode.World => Loc.T("MAP: WORLD"),
+        MapViewMode.Zone => Loc.T("MAP: ZONE"),
+        _ => Loc.T("MAP: LOCAL")
+    };
+
+    // Status codes stay English because code compares them; only the on-screen label is translated.
+    internal static string StatusLabel(string status) => status switch
+    {
+        "READY" => Loc.T("READY"),
+        "CALIBRATING" => Loc.T("CALIBRATING"),
+        "UNAVAILABLE" => Loc.T("UNAVAILABLE"),
+        _ => Loc.T("PAUSED")
     };
 
     private static string StatusFor(MarkerMirrorStatus status) => status switch
@@ -1646,10 +1662,10 @@ public static class VisibleMarkerDiagnosticPolicy
     public static string ConfirmationText(string destination)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(destination);
-        return $"Save one cropped Guild Wars 2 minimap frame?{Environment.NewLine}{Environment.NewLine}" +
-            $"Exact destination:{Environment.NewLine}{destination}{Environment.NewLine}{Environment.NewLine}" +
-            "No full-screen image, chat, account name, or API key is collected. " +
-            "After choosing Yes, focus Guild Wars 2 within 10 seconds so the cropped minimap can be captured.";
+        return Loc.T("Save one cropped Guild Wars 2 minimap frame?") + Environment.NewLine + Environment.NewLine +
+            Loc.T("Exact destination:") + Environment.NewLine + destination + Environment.NewLine + Environment.NewLine +
+            Loc.T("No full-screen image, chat, account name, or API key is collected.") + " " +
+            Loc.T("After choosing Yes, focus Guild Wars 2 within 10 seconds so the cropped minimap can be captured.");
     }
 }
 

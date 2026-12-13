@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Updates;
 
@@ -55,12 +56,12 @@ public sealed class AddonMigrationPlan
         string exactFiles = string.Join(
             Environment.NewLine,
             backups.Select(operation =>
-                $"- {Path.GetFileName(operation.Source)}{Environment.NewLine}  SHA-256: {operation.Sha256}"));
-        return "Rabbit Run Companion will back up these exact files and hashes:" +
+                Loc.F("- {0}{1}  SHA-256: {2}", Path.GetFileName(operation.Source), Environment.NewLine, operation.Sha256)));
+        return Loc.T("Rabbit Run Companion will back up these exact files and hashes:") +
             Environment.NewLine + Environment.NewLine + exactFiles +
             Environment.NewLine + Environment.NewLine +
-            "It will verify and install the signed Rabbit Run Companion extension first, validate x64 startup and protocol 2, then move only those approved providers out of the active folder. Any failure restores the prior layout. Official d3d11.dll is never migrated. ArcDPS Healing Stats remains an optional legacy healing provider and is not changed." +
-            Environment.NewLine + Environment.NewLine + "Continue?";
+            Loc.T("It will verify and install the signed Rabbit Run Companion extension first, validate x64 startup and protocol 2, then move only those approved providers out of the active folder. Any failure restores the prior layout. Official d3d11.dll is never migrated. ArcDPS Healing Stats remains an optional legacy healing provider and is not changed.") +
+            Environment.NewLine + Environment.NewLine + Loc.T("Continue?");
     }
 
     public string WriteConsent(string? updaterRoot = null)
@@ -117,7 +118,7 @@ public sealed class AddonMigrationPlan
         ArgumentException.ThrowIfNullOrWhiteSpace(addonDirectory);
         string addonRoot = Path.GetFullPath(addonDirectory);
         if (!Directory.Exists(addonRoot))
-            throw new DirectoryNotFoundException($"Guild Wars 2 add-on directory was not found: {addonRoot}");
+            throw new DirectoryNotFoundException(Loc.F("Guild Wars 2 add-on directory was not found: {0}", addonRoot));
 
         string localData = Path.GetFullPath(localApplicationData ??
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));

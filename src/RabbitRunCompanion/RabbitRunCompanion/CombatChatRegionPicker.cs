@@ -14,7 +14,7 @@ namespace RabbitRunCompanion;
 
 public sealed class CombatChatRegionPicker : Window
 {
-    private const string DragHint = "Drag around the full width of several combat messages. Esc cancels.";
+    private static string DragHint => Loc.T("Drag around the full width of several combat messages. Esc cancels.");
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private readonly Canvas _canvas = new() { Background = new SolidColorBrush(Color.FromArgb(14, 0, 0, 0)) };
     private readonly Rectangle _outline = new() { Stroke = Brushes.Gold, StrokeThickness = 2,
@@ -22,7 +22,7 @@ public sealed class CombatChatRegionPicker : Window
         Visibility = Visibility.Hidden };
     private readonly TextBlock _hint = new() { Foreground = Brushes.WhiteSmoke, VerticalAlignment = VerticalAlignment.Center,
         TextWrapping = TextWrapping.Wrap, MaxWidth = 370 };
-    private readonly Button _use = new() { Content = "Use this area", IsEnabled = false, Padding = new Thickness(8, 4, 8, 4) };
+    private readonly Button _use = new() { Content = Loc.T("Use this area"), IsEnabled = false, Padding = new Thickness(8, 4, 8, 4) };
     private nint _game;
     private uint _gameProcessId;
     private nint _window;
@@ -32,7 +32,7 @@ public sealed class CombatChatRegionPicker : Window
 
     private CombatChatRegionPicker(Window owner)
     {
-        Title = "Choose the combat chat area";
+        Title = Loc.T("Choose the combat chat area");
         Owner = owner;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Width = 410;
@@ -44,10 +44,10 @@ public sealed class CombatChatRegionPicker : Window
         ShowInTaskbar = true;
 
         var waiting = new StackPanel();
-        waiting.Children.Add(new TextBlock { Text = "Focus Guild Wars 2 to choose your chat area",
+        waiting.Children.Add(new TextBlock { Text = Loc.T("Focus Guild Wars 2 to choose your chat area"),
             FontWeight = FontWeights.SemiBold, FontSize = 16, Foreground = Brushes.White });
         waiting.Children.Add(new TextBlock { Margin = new Thickness(0, 6, 0, 8), TextWrapping = TextWrapping.Wrap,
-            Foreground = Brushes.WhiteSmoke, Text = "Open your English combat chat, then switch back to the game. A transparent selection tool will appear over the game window." });
+            Foreground = Brushes.WhiteSmoke, Text = Loc.T("Open your English combat chat, then switch back to the game. A transparent selection tool will appear over the game window.") });
         waiting.Children.Add(CancelButton());
         Content = PanelBorder(waiting, new Thickness(14));
 
@@ -77,7 +77,7 @@ public sealed class CombatChatRegionPicker : Window
 
     private Button CancelButton()
     {
-        var button = new Button { Content = "Cancel", Padding = new Thickness(8, 4, 8, 4),
+        var button = new Button { Content = Loc.T("Cancel"), Padding = new Thickness(8, 4, 8, 4),
             HorizontalAlignment = HorizontalAlignment.Left };
         button.Click += (_, _) => DialogResult = false;
         return button;
@@ -148,8 +148,8 @@ public sealed class CombatChatRegionPicker : Window
             _anchor = null;
             _canvas.ReleaseMouseCapture();
             _use.IsEnabled = _selection is { IsValid: true };
-            _hint.Text = _use.IsEnabled ? _hint.Text + "  Drag again to change."
-                : "Choose just the message area, between 32 × 12 and 3072 × 1536 pixels.";
+            _hint.Text = _use.IsEnabled ? _hint.Text + "  " + Loc.T("Drag again to change.")
+                : Loc.T("Choose just the message area, between 32 × 12 and 3072 × 1536 pixels.");
             e.Handled = true;
         };
         _canvas.LostMouseCapture += (_, _) =>
@@ -192,8 +192,8 @@ public sealed class CombatChatRegionPicker : Window
         _outline.Width = region.Width * xScale;
         _outline.Height = region.Height * yScale;
         _outline.Visibility = Visibility.Visible;
-        _hint.Text = $"{region.Width} × {region.Height} pixels." +
-            (region.Width < 320 || region.Height < 64 ? " Include several complete lines." : "");
+        _hint.Text = Loc.F("{0} × {1} pixels.", region.Width, region.Height) +
+            (region.Width < 320 || region.Height < 64 ? " " + Loc.T("Include several complete lines.") : "");
     }
 
     private void Confirm()

@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Map;
 
@@ -32,7 +33,7 @@ public sealed class WizardVaultDailyClient(HttpClient client)
         {
             objectives.Add(new WizardVaultObjective(
                 item.GetProperty("id").GetInt32(),
-                item.GetProperty("title").GetString() ?? "Daily objective",
+                item.GetProperty("title").GetString() ?? Loc.T("Daily objective"),
                 item.GetProperty("track").GetString() ?? string.Empty,
                 item.GetProperty("acclaim").GetInt32(),
                 item.GetProperty("progress_current").GetInt32(),

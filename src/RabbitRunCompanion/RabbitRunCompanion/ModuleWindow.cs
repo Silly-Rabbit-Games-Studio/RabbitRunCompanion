@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion;
 
@@ -23,7 +24,7 @@ public sealed class ModuleWindow : Window
 
 	public ModuleWindow(string title, string body, double left, double top)
 	{
-		base.Title = "Rabbit Run Companion " + title;
+		base.Title = Loc.F("Rabbit Run Companion {0}", title);
 		base.Width = 300.0;
 		base.Height = 155.0;
 		base.Left = left;

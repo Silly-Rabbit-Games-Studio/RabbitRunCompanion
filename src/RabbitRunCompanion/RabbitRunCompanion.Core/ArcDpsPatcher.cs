@@ -77,14 +77,14 @@ public sealed class ArcDpsPatcher
 
         byte[] sumBytes = await _download(OfficialFolder + DllName + ".md5sum", token).ConfigureAwait(false);
         string? expected = ParseMd5Sum(System.Text.Encoding.ASCII.GetString(sumBytes));
-        if (expected is null) throw new InvalidDataException("arcDPS's published checksum could not be read.");
+        if (expected is null) throw new InvalidDataException(Loc.T("arcDPS's published checksum could not be read."));
 
         if (present && Md5(File.ReadAllBytes(installed)) == expected) return false;
         if (File.Exists(StagedPath) && Md5(File.ReadAllBytes(StagedPath)) == expected) return true;
 
         byte[] dll = await _download(OfficialFolder + DllName, token).ConfigureAwait(false);
-        if (Md5(dll) != expected) throw new InvalidDataException("The arcDPS download did not match its published checksum.");
-        if (!LooksLikeX64Dll(dll)) throw new InvalidDataException("The arcDPS download is not a 64-bit Windows DLL.");
+        if (Md5(dll) != expected) throw new InvalidDataException(Loc.T("The arcDPS download did not match its published checksum."));
+        if (!LooksLikeX64Dll(dll)) throw new InvalidDataException(Loc.T("The arcDPS download is not a 64-bit Windows DLL."));
 
         Directory.CreateDirectory(_stagingFolder);
         string temp = StagedPath + ".partial";

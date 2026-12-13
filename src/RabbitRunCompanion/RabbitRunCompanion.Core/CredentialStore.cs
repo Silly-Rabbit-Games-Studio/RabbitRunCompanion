@@ -58,7 +58,7 @@ public static class CredentialStore
 			};
 			if (!CredWrite(ref credential, 0u))
 			{
-				throw new InvalidOperationException("Windows could not save the API key.");
+				throw new InvalidOperationException(Loc.T("Windows could not save the API key."));
 			}
 		}
 		finally

@@ -67,8 +67,8 @@ public static class CompanionPlugin
     {
         ArgumentNullException.ThrowIfNull(bundled);
         ArgumentNullException.ThrowIfNull(isGameRunning);
-        if (bundled.Length == 0) throw new InvalidDataException("This copy of the app has no built-in plugin.");
-        if (!IsGameFolder(folder)) throw new DirectoryNotFoundException("Guild Wars 2 was not found in that folder.");
+        if (bundled.Length == 0) throw new InvalidDataException(Loc.T("This copy of the app has no built-in plugin."));
+        if (!IsGameFolder(folder)) throw new DirectoryNotFoundException(Loc.T("Guild Wars 2 was not found in that folder."));
 
         // Stage the new copy first, so a failed write (for example a full disk) leaves everything as it was.
         string target = Path.Combine(folder, FileName);

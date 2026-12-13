@@ -14,6 +14,7 @@ public partial class App : Application
 	private UpdateApplicationLifetime? _updates;
 	private OwnedProviderSession? _combatSession;
 	private string? _restartExecutable;
+	private bool _restartCompletesUpdate = true;
 	private readonly System.Threading.CancellationTokenSource _patcherStop = new();
 	private ArcDpsPatcher? _arcDpsPatcher;
 	internal StudioUpdateService? StudioUpdates { get; private set; }
@@ -21,6 +22,9 @@ public partial class App : Application
 	protected override void OnStartup(StartupEventArgs e)
 	{
 		base.OnStartup(e);
+		try { Loc.Use(SettingsStore.LoadOrCreate().Language); }
+		catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { Loc.Use(null); }
+		LocTree.Register();
 		bool packageSmoke = Array.Exists(e.Args, argument =>
 			string.Equals(argument, "--package-smoke-test", StringComparison.Ordinal));
 		_updates = packageSmoke
@@ -102,6 +106,15 @@ public partial class App : Application
 		Shutdown();
 	}
 
+	/// <summary>Restarts the app so a newly chosen language is used everywhere.</summary>
+	internal void RestartForLanguage()
+	{
+		if (_restartExecutable != null || Environment.ProcessPath is not { } self) return;
+		_restartExecutable = self;
+		_restartCompletesUpdate = false;
+		Shutdown();
+	}
+
 	private static void RefreshStartMenuShortcut()
 	{
 		string? executable = Environment.ProcessPath;
@@ -129,7 +142,7 @@ public partial class App : Application
 		}
 		catch (Exception error)
 		{
-			MessageBox.Show($"Rabbit Run Companion has updated. Windows could not save its Start menu shortcut. You can open the updated app here:\n{executable}\n\n{error.Message}", "Rabbit Run Companion");
+			MessageBox.Show(Loc.F("Rabbit Run Companion has updated. Windows could not save its Start menu shortcut. You can open the updated app here:\n{0}\n\n{1}", executable, error.Message), "Rabbit Run Companion");
 		}
 	}
 
@@ -157,12 +170,12 @@ public partial class App : Application
 				try
 				{
 					var start = new ProcessStartInfo(_restartExecutable) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(_restartExecutable)! };
-					start.ArgumentList.Add("--complete-app-update");
+					if (_restartCompletesUpdate) start.ArgumentList.Add("--complete-app-update");
 					using var next = Process.Start(start);
 				}
 				catch (Exception error)
 				{
-					MessageBox.Show($"Windows could not open the updated Rabbit Run Companion. Open the verified app here:\n{_restartExecutable}\n\n{error.Message}", "Rabbit Run Companion");
+					MessageBox.Show(Loc.F("Windows could not open the updated Rabbit Run Companion. Open the verified app here:\n{0}\n\n{1}", _restartExecutable, error.Message), "Rabbit Run Companion");
 				}
 			}
 		}

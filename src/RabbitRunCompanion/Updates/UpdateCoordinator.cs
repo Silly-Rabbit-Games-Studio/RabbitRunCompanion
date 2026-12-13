@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Text.Json;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Updates;
 
@@ -334,7 +335,7 @@ public sealed class FileAppInstallMutex : IAppInstallMutex
         catch (IOException error)
         {
             throw new InvalidOperationException(
-                "Another Rabbit Run Companion application or installer owns the update window.",
+                Loc.T("Another Rabbit Run Companion application or installer owns the update window."),
                 error);
         }
     }
@@ -363,7 +364,7 @@ public sealed class PowerShellUpdateStartupRecovery : IUpdateStartupRecovery
             return true;
         string script = Path.Combine(_baseDirectory, "RabbitRunCompanion-Self-Repair.ps1");
         if (!File.Exists(script))
-            throw new InvalidOperationException("An incomplete update exists but its recovery helper is missing.");
+            throw new InvalidOperationException(Loc.T("An incomplete update exists but its recovery helper is missing."));
         string executable = Path.Combine(_baseDirectory, "RabbitRunCompanion.exe");
         using Process process = PowerShellUpdateCheckRunner.StartPowerShell(
             script,

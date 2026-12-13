@@ -18,17 +18,17 @@ public sealed class ActorIdentityResolver
         if (isPlayer)
         {
             var kind = friendly ? ActorKind.Player : ActorKind.Enemy;
-            var display = friendly ? suppliedName ?? (observation.IsSelf ? "Player" : "Ally") : "Enemy";
+            var display = friendly ? suppliedName ?? (observation.IsSelf ? Loc.T("Player") : Loc.T("Ally")) : Loc.T("Enemy");
             return new ActorIdentity(observation.AgentId, display, ProfessionCatalog.Display(observation.Profession, observation.Elite), kind, friendly);
         }
 
-        var name = suppliedName ?? "NPC";
+        var name = suppliedName ?? Loc.T("NPC");
         var npcKind = SiegeClassifier.IsSiege(name) ? ActorKind.Siege : observation.MasterInstanceId != 0 ? ActorKind.Pet : ActorKind.Npc;
         var type = npcKind switch
         {
-            ActorKind.Siege => "WvW Siege",
-            ActorKind.Pet => "NPC Pet/Summon",
-            _ => "NPC/Creature"
+            ActorKind.Siege => Loc.T("WvW Siege"),
+            ActorKind.Pet => Loc.T("NPC Pet/Summon"),
+            _ => Loc.T("NPC/Creature")
         };
         return new ActorIdentity(observation.AgentId, name, type, npcKind, friendly);
     }

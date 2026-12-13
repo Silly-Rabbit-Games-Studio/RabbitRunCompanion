@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using RabbitRunCompanion.Core;
 using RabbitRunCompanion.Map;
 using RabbitRunCompanion.MarkerMirror;
 
@@ -23,7 +24,7 @@ public sealed class MapControlsWindow : Window
         _settings = settings;
         _changed = changed;
         _saveDiagnostic = saveDiagnostic;
-        Title = "Rabbit Run Companion Map Events & Layers";
+        Title = Loc.T("Rabbit Run Companion Map Events & Layers");
         Width = 360;
         Height = 650;
         MinWidth = 300;
@@ -33,65 +34,65 @@ public sealed class MapControlsWindow : Window
         Background = new SolidColorBrush(Color.FromRgb(22, 28, 37));
 
         var content = new StackPanel { Margin = new Thickness(16) };
-        content.Children.Add(Heading("MAP EVENTS & LAYERS"));
-        content.Children.Add(Note("Turn map information on or off. Scheduled events are estimates, not live instance state."));
-        content.Children.Add(Check("EVENTS (SCHEDULED)", settings.EventsEnabled, value => Update(_settings with { EventsEnabled = value })));
-        content.Children.Add(Check("DAILIES (API KEY)", settings.DailiesEnabled, value => Update(_settings with { DailiesEnabled = value })));
-        content.Children.Add(Check("WAYPOINTS", settings.WaypointsEnabled, value => Update(_settings with { WaypointsEnabled = value })));
-        content.Children.Add(Check("LANDMARKS", settings.LandmarksEnabled, value => Update(_settings with { LandmarksEnabled = value })));
-        content.Children.Add(Check("VISTAS", settings.VistasEnabled, value => Update(_settings with { VistasEnabled = value })));
-        content.Children.Add(Check("HERO POINTS", settings.HeroPointsEnabled, value => Update(_settings with { HeroPointsEnabled = value })));
-        content.Children.Add(Check("WVW OBJECTIVES", settings.WvwObjectivesEnabled, value => Update(_settings with { WvwObjectivesEnabled = value })));
-        content.Children.Add(Heading("EVENT REMINDER"));
-        _reminderLabel = Note($"{settings.ReminderMinutes} minutes before scheduled start");
+        content.Children.Add(Heading(Loc.T("MAP EVENTS & LAYERS")));
+        content.Children.Add(Note(Loc.T("Turn map information on or off. Scheduled events are estimates, not live instance state.")));
+        content.Children.Add(Check(Loc.T("EVENTS (SCHEDULED)"), settings.EventsEnabled, value => Update(_settings with { EventsEnabled = value })));
+        content.Children.Add(Check(Loc.T("DAILIES (API KEY)"), settings.DailiesEnabled, value => Update(_settings with { DailiesEnabled = value })));
+        content.Children.Add(Check(Loc.T("WAYPOINTS"), settings.WaypointsEnabled, value => Update(_settings with { WaypointsEnabled = value })));
+        content.Children.Add(Check(Loc.T("LANDMARKS"), settings.LandmarksEnabled, value => Update(_settings with { LandmarksEnabled = value })));
+        content.Children.Add(Check(Loc.T("VISTAS"), settings.VistasEnabled, value => Update(_settings with { VistasEnabled = value })));
+        content.Children.Add(Check(Loc.T("HERO POINTS"), settings.HeroPointsEnabled, value => Update(_settings with { HeroPointsEnabled = value })));
+        content.Children.Add(Check(Loc.T("WVW OBJECTIVES"), settings.WvwObjectivesEnabled, value => Update(_settings with { WvwObjectivesEnabled = value })));
+        content.Children.Add(Heading(Loc.T("EVENT REMINDER")));
+        _reminderLabel = Note(Loc.F("{0} minutes before scheduled start", settings.ReminderMinutes));
         content.Children.Add(_reminderLabel);
         var reminder = new Slider { Minimum = 5, Maximum = 30, Value = settings.ReminderMinutes, TickFrequency = 5, IsSnapToTickEnabled = true, Margin = new Thickness(0, 3, 0, 10) };
         reminder.ValueChanged += (_, _) =>
         {
             int minutes = MapControlSettings.SnapReminderMinutes((int)Math.Round(reminder.Value));
-            _reminderLabel.Text = $"{minutes} minutes before scheduled start";
+            _reminderLabel.Text = Loc.F("{0} minutes before scheduled start", minutes);
             Update(_settings with { ReminderMinutes = minutes });
         };
         content.Children.Add(reminder);
-        content.Children.Add(Note("Current-map event rows and verified markers appear only when EVENTS is enabled and a reviewed schedule entry exists."));
+        content.Children.Add(Note(Loc.T("Current-map event rows and verified markers appear only when EVENTS is enabled and a reviewed schedule entry exists.")));
 
-        content.Children.Add(Heading("VISIBLE GW2 MARKERS"));
+        content.Children.Add(Heading(Loc.T("VISIBLE GW2 MARKERS")));
         content.Children.Add(Check(
-            "VISIBLE GW2 MARKERS",
+            Loc.T("VISIBLE GW2 MARKERS"),
             settings.VisibleMarkers.Enabled,
             value => Update(_settings with
             {
                 VisibleMarkers = _settings.VisibleMarkers with { Enabled = value }
             })));
         content.Children.Add(Check(
-            "COMMANDER TAGS",
+            Loc.T("COMMANDER TAGS"),
             settings.VisibleMarkers.Commanders,
             value => Update(_settings with
             {
                 VisibleMarkers = _settings.VisibleMarkers with { Commanders = value }
             })));
         content.Children.Add(Check(
-            "PARTY / SQUAD MEMBERS",
+            Loc.T("PARTY / SQUAD MEMBERS"),
             settings.VisibleMarkers.PartyAndSquad,
             value => Update(_settings with
             {
                 VisibleMarkers = _settings.VisibleMarkers with { PartyAndSquad = value }
             })));
         content.Children.Add(Check(
-            "MENTOR TAGS",
+            Loc.T("MENTOR TAGS"),
             settings.VisibleMarkers.Mentors,
             value => Update(_settings with
             {
                 VisibleMarkers = _settings.VisibleMarkers with { Mentors = value }
             })));
         content.Children.Add(Check(
-            "SQUAD MAP MARKERS",
+            Loc.T("SQUAD MAP MARKERS"),
             settings.VisibleMarkers.SquadMarkers,
             value => Update(_settings with
             {
                 VisibleMarkers = _settings.VisibleMarkers with { SquadMarkers = value }
             })));
-        content.Children.Add(Note("Capture rate"));
+        content.Children.Add(Note(Loc.T("Capture rate")));
         var captureRate = new ComboBox { Margin = new Thickness(0, 3, 0, 8) };
         foreach (MarkerCaptureRate rate in Enum.GetValues<MarkerCaptureRate>())
         {
@@ -114,12 +115,12 @@ public sealed class MapControlsWindow : Window
         };
         content.Children.Add(captureRate);
         content.Children.Add(Note(
-            "Third-party tools are used at the account owner's risk. ArenaNet does not approve or endorse RabbitRunCompanion."));
+            Loc.T("Third-party tools are used at the account owner's risk. ArenaNet does not approve or endorse Rabbit Run Companion.")));
         content.Children.Add(Note(
-            "Normal marker mirroring processes cropped minimap pixels in memory and never writes frames."));
+            Loc.T("Normal marker mirroring processes cropped minimap pixels in memory and never writes frames.")));
         var diagnostic = new Button
         {
-            Content = "SAVE ONE CROPPED MINIMAP FRAME...",
+            Content = Loc.T("SAVE ONE CROPPED MINIMAP FRAME..."),
             Padding = new Thickness(9, 5, 9, 5),
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, 5, 0, 4)
@@ -133,7 +134,7 @@ public sealed class MapControlsWindow : Window
             }
             catch (Exception exception)
             {
-                diagnostic.ToolTip = $"Diagnostic did not complete: {exception.Message}";
+                diagnostic.ToolTip = Loc.F("Diagnostic did not complete: {0}", exception.Message);
             }
             finally
             {
@@ -142,9 +143,9 @@ public sealed class MapControlsWindow : Window
         };
         content.Children.Add(diagnostic);
         content.Children.Add(Note(
-            "This diagnostic requires a separate confirmation and saves only one approved minimap crop."));
+            Loc.T("This diagnostic requires a separate confirmation and saves only one approved minimap crop.")));
 
-        var close = new Button { Content = "DONE", Padding = new Thickness(12, 5, 12, 5), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+        var close = new Button { Content = Loc.T("DONE"), Padding = new Thickness(12, 5, 12, 5), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
         close.Click += (_, _) => Close();
         content.Children.Add(close);
         Content = new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -169,8 +170,8 @@ public sealed class MapControlsWindow : Window
 
     private static string CaptureRateLabel(MarkerCaptureRate rate) => rate switch
     {
-        MarkerCaptureRate.Low => "LOW (2 FPS)",
-        MarkerCaptureRate.Smooth => "SMOOTH (10 FPS)",
-        _ => "BALANCED (5 FPS)"
+        MarkerCaptureRate.Low => Loc.T("LOW (2 FPS)"),
+        MarkerCaptureRate.Smooth => Loc.T("SMOOTH (10 FPS)"),
+        _ => Loc.T("BALANCED (5 FPS)")
     };
 }

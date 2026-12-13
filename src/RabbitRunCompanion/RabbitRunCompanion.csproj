@@ -22,6 +22,9 @@
     <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Languages\*.json" LogicalName="RabbitRunCompanion.Languages.%(Filename).json" />
+  </ItemGroup>
+  <ItemGroup>
     <ApplicationDefinition Include="RabbitRunCompanion\App.xaml" />
   </ItemGroup>
   <ItemGroup>
