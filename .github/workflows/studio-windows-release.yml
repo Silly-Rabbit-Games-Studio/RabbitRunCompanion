@@ -53,4 +53,10 @@ jobs:
           set -euo pipefail
           archive="RabbitRunCompanion-${GITHUB_REF_NAME#v}-win-x64.zip"
           test -s "$archive"
-          gh release create "$GITHUB_REF_NAME" "$archive" --verify-tag --title "RabbitRunCompanion ${GITHUB_REF_NAME#v}" --generate-notes
+          # A release may already exist when it was published from the GitHub website (which creates the tag);
+          # then just attach the ZIP to it.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$archive" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$archive" --verify-tag --title "RabbitRunCompanion ${GITHUB_REF_NAME#v}" --generate-notes
+          fi
