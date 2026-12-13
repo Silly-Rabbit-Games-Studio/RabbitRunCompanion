@@ -24,8 +24,14 @@ function New-TestStudioManifest {
     # are retained for testing the pinned key and rejection of the former owner.
     $oldOrigin = 'https://github.com/gameforgecollective/GW2Citadel'
     $studioOrigin = 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion'
-    $text = Get-Content -LiteralPath $Path -Raw
-    return ($text.Replace($oldOrigin, $studioOrigin) | ConvertFrom-Json)
+    # The signed fixtures also predate the Rabbit Run Companion rename, so map
+    # the former owned file names and ownership flag to the current ones.
+    $text = (Get-Content -LiteralPath $Path -Raw).
+        Replace($oldOrigin, $studioOrigin).
+        Replace('GW2Citadel.exe', 'RabbitRunCompanion.exe').
+        Replace('arcdps_gw2citadel.dll', 'arcdps_rabbitrun.dll').
+        Replace('ownedByGW2Citadel', 'ownedByRabbitRunCompanion')
+    return ($text | ConvertFrom-Json)
 }
 
 function Copy-TestSignedCheckoutManifest {
