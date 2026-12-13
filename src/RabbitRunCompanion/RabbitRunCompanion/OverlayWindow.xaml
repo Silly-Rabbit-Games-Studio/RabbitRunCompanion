@@ -1,7 +1,7 @@
 <Window x:Class="RabbitRunCompanion.OverlayWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="RabbitRunCompanion" WindowStyle="None" AllowsTransparency="True" Background="#00FFFFFF"
+        Title="Rabbit Run Companion" WindowStyle="None" AllowsTransparency="True" Background="#00FFFFFF"
         Topmost="True" ShowInTaskbar="True" SizeToContent="WidthAndHeight" Left="620" Top="38">
   <Border Background="#E6161C25" BorderBrush="#88E6B95C" BorderThickness="1" CornerRadius="10" Padding="7"
           MouseLeftButtonDown="DragToolbar">

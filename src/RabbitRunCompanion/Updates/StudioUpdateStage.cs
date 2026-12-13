@@ -7,6 +7,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Updates;
 
@@ -40,7 +41,7 @@ public sealed class StudioUpdateStage
         ArgumentNullException.ThrowIfNull(download);
         if (release.Version is not { Revision: >= 0 } || release.Size is <= 0 or > MaxZipSize ||
             release.Sha256 is not { Length: 64 } || !release.Sha256.All(Uri.IsHexDigit))
-            throw new InvalidDataException("Invalid studio release version, size or digest.");
+            throw new InvalidDataException(Loc.T("Invalid studio release version, size or digest."));
         token.ThrowIfCancellationRequested();
         var digest = Convert.FromHexString(release.Sha256);
         var id = $"v{release.Version}-{Convert.ToHexString(digest)}";
@@ -56,7 +57,7 @@ public sealed class StudioUpdateStage
             {
                 await download(incoming, token).ConfigureAwait(false);
                 if (!await MatchesArchiveAsync(incoming, release.Size, digest, token).ConfigureAwait(false))
-                    throw new InvalidDataException("The downloaded ZIP does not match the size and SHA-256 published by the studio.");
+                    throw new InvalidDataException(Loc.T("The downloaded ZIP does not match the size and SHA-256 published by the studio."));
                 CheckPath(zip);
                 File.Move(incoming, zip, overwrite: true);
             }
@@ -67,7 +68,7 @@ public sealed class StudioUpdateStage
         CheckPath(zip);
         using var stream = File.Open(zip, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (stream.Length != release.Size || !digest.SequenceEqual(await SHA256.HashDataAsync(stream, token).ConfigureAwait(false)))
-            throw new InvalidDataException("The cached studio ZIP changed during staging.");
+            throw new InvalidDataException(Loc.T("The cached studio ZIP changed during staging."));
         stream.Position = 0;
         var files = await ReadPackageAsync(stream, token).ConfigureAwait(false);
 
@@ -102,7 +103,7 @@ public sealed class StudioUpdateStage
                     await target.WriteAsync(bytes, token).ConfigureAwait(false);
                 }
                 if (!await MatchesDirectoryAsync(scratch, files, token).ConfigureAwait(false))
-                    throw new InvalidDataException("The extracted portable files no longer match the verified ZIP.");
+                    throw new InvalidDataException(Loc.T("The extracted portable files no longer match the verified ZIP."));
                 CheckVersion(scratch, release.Version);
                 token.ThrowIfCancellationRequested();
                 Directory.Move(scratch, destination);
@@ -130,13 +131,13 @@ public sealed class StudioUpdateStage
                 }
             }
         }
-        throw new IOException("No unused side-by-side directory is available for this release.");
+        throw new IOException(Loc.T("No unused side-by-side directory is available for this release."));
     }
 
     private static async Task<Dictionary<string, byte[]>> ReadPackageAsync(Stream stream, CancellationToken token)
     {
         using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
-        if (archive.Entries.Count > Allowed.Count + 2) throw new InvalidDataException("Unexpected ZIP inventory.");
+        if (archive.Entries.Count > Allowed.Count + 2) throw new InvalidDataException(Loc.T("Unexpected ZIP inventory."));
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
         long expanded = 0;
@@ -151,21 +152,21 @@ public sealed class StudioUpdateStage
                 (type != 0 && type != (directory ? 0x4000 : 0x8000)) ||
                 (entry.ExternalAttributes & (int)(FileAttributes.ReparsePoint | FileAttributes.Device)) != 0 ||
                 (!directory && (entry.ExternalAttributes & (int)FileAttributes.Directory) != 0))
-                throw new InvalidDataException($"Unexpected ZIP entry: {name}");
+                throw new InvalidDataException(Loc.F("Unexpected ZIP entry: {0}", name));
             if (entry.Length < 0 || entry.Length > MaxZipSize || (expanded += entry.Length) > MaxExpandedSize ||
                 (directory && entry.Length != 0) || (!directory && entry.Length == 0))
-                throw new InvalidDataException("Invalid expanded ZIP size.");
+                throw new InvalidDataException(Loc.T("Invalid expanded ZIP size."));
             if (directory) continue;
             var bytes = new byte[checked((int)entry.Length)];
             using var content = entry.Open();
             await content.ReadExactlyAsync(bytes, token).ConfigureAwait(false);
             if (await content.ReadAsync(end, token).ConfigureAwait(false) != 0)
-                throw new InvalidDataException("ZIP entry exceeded its declared length.");
+                throw new InvalidDataException(Loc.T("ZIP entry exceeded its declared length."));
             files.Add(name, bytes);
         }
-        if (!Required.All(files.ContainsKey)) throw new InvalidDataException("The portable package is missing required files.");
+        if (!Required.All(files.ContainsKey)) throw new InvalidDataException(Loc.T("The portable package is missing required files."));
         if (!Convert.ToHexString(SHA256.HashData(files[Certificate])).Equals(CertificateSha256, StringComparison.Ordinal))
-            throw new InvalidDataException("The portable package contains an unexpected updater certificate.");
+            throw new InvalidDataException(Loc.T("The portable package contains an unexpected updater certificate."));
         return files;
     }
 
@@ -222,7 +223,7 @@ public sealed class StudioUpdateStage
             path = path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path[2..] : @"\\?\" + path;
         var info = FileVersionInfo.GetVersionInfo(path);
         if (info.ProductName != "RabbitRunCompanion" || new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart, info.FilePrivatePart) != required)
-            throw new InvalidDataException("The portable executable does not match the advertised Rabbit Run Companion version.");
+            throw new InvalidDataException(Loc.T("The portable executable does not match the advertised Rabbit Run Companion version."));
     }
 
     private static async Task<FileStream> LockAsync(string path, CancellationToken token)
@@ -243,7 +244,7 @@ public sealed class StudioUpdateStage
     {
         for (string? part = Path.GetFullPath(path); part != null; part = Path.GetDirectoryName(part))
             if (Attributes(part)?.HasFlag(FileAttributes.ReparsePoint) == true)
-                throw new InvalidDataException("Update staging cannot follow a symbolic link or junction.");
+                throw new InvalidDataException(Loc.T("Update staging cannot follow a symbolic link or junction."));
     }
 
     private static FileAttributes? Attributes(string path)

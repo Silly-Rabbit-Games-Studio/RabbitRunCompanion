@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using RabbitRunCompanion.Core;
 using RabbitRunCompanion.Updates;
 
 namespace RabbitRunCompanion;
@@ -38,7 +39,7 @@ public sealed class UpdateStatusWindow : Window
     public UpdateStatusWindow(UpdateNotificationMonitor monitor)
     {
         _monitor = monitor ?? throw new ArgumentNullException(nameof(monitor));
-        Title = "Rabbit Run Companion update status";
+        Title = Loc.T("Rabbit Run Companion update status");
         Height = 118;
         MinWidth = 280;
         MaxWidth = 700;
@@ -52,7 +53,7 @@ public sealed class UpdateStatusWindow : Window
         _persistentTitle = MakeText(FontWeights.Bold, 12, Brushes.White);
         _persistentMessage = MakeText(FontWeights.Normal, 11, new SolidColorBrush(Color.FromRgb(210, 218, 228)));
         AutomationProperties.SetLiveSetting(_persistentMessage, AutomationLiveSetting.Polite);
-        AutomationProperties.SetName(_persistentMessage, "Persistent update status");
+        AutomationProperties.SetName(_persistentMessage, Loc.T("Persistent update status"));
 
         _action = new Button
         {
@@ -97,12 +98,12 @@ public sealed class UpdateStatusWindow : Window
         _toastMessage = MakeText(FontWeights.Normal, 10, new SolidColorBrush(Color.FromRgb(210, 218, 228)));
         var dismiss = new Button
         {
-            Content = "Dismiss",
+            Content = Loc.T("Dismiss"),
             Padding = new Thickness(7, 3, 7, 3),
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Top
         };
-        AutomationProperties.SetName(dismiss, "Dismiss update notification");
+        AutomationProperties.SetName(dismiss, Loc.T("Dismiss update notification"));
         var toastText = new StackPanel();
         toastText.Children.Add(_toastTitle);
         toastText.Children.Add(_toastMessage);
@@ -132,7 +133,7 @@ public sealed class UpdateStatusWindow : Window
             RefreshStatus();
         };
         AutomationProperties.SetLiveSetting(_toastMessage, AutomationLiveSetting.Polite);
-        AutomationProperties.SetName(_toastMessage, "Update transition notification");
+        AutomationProperties.SetName(_toastMessage, Loc.T("Update transition notification"));
 
         var root = new StackPanel();
         root.Children.Add(_persistent);
@@ -243,7 +244,7 @@ public sealed class UpdateStatusWindow : Window
             error is InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
         {
             ApplyImmediate(UpdateNotification.ForActionRequired(
-                "The verified arcDPS update could not be authorized: " + error.Message));
+                Loc.F("The verified arcDPS update could not be authorized: {0}", error.Message)));
         }
     }
 

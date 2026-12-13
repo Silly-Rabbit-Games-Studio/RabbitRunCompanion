@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Statistics;
 
@@ -17,12 +18,12 @@ public sealed class CombatEventNormalizer
         if (type.Equals("CombatEvent", StringComparison.OrdinalIgnoreCase))
         {
             if (!message.TryGetProperty("data", out payload) || payload.ValueKind != JsonValueKind.Object)
-                return ParseError("ArcDPS", receivedAt, "Malformed CombatEvent payload");
+                return ParseError("ArcDPS", receivedAt, Loc.T("Malformed CombatEvent payload"));
         }
         else if (type.Equals("combat", StringComparison.OrdinalIgnoreCase))
         {
             if (!message.TryGetProperty("combat", out payload) || payload.ValueKind != JsonValueKind.Object)
-                return ParseError("ArcDPS", receivedAt, "Malformed combat payload");
+                return ParseError("ArcDPS", receivedAt, Loc.T("Malformed combat payload"));
         }
         else
         {
@@ -36,7 +37,7 @@ public sealed class CombatEventNormalizer
             if (!payload.TryGetProperty("ev", out JsonElement eventElement) ||
                 eventElement.ValueKind != JsonValueKind.Object)
             {
-                return ParseError("ArcDPS", receivedAt, "Malformed combat event body");
+                return ParseError("ArcDPS", receivedAt, Loc.T("Malformed combat event body"));
             }
 
             ushort sourceInstance = GetUInt16(eventElement, "src_instid");
@@ -91,15 +92,15 @@ public sealed class CombatEventNormalizer
         }
         catch (InvalidOperationException)
         {
-            return ParseError("ArcDPS", receivedAt, "Malformed combat values");
+            return ParseError("ArcDPS", receivedAt, Loc.T("Malformed combat values"));
         }
         catch (FormatException)
         {
-            return ParseError("ArcDPS", receivedAt, "Malformed combat values");
+            return ParseError("ArcDPS", receivedAt, Loc.T("Malformed combat values"));
         }
         catch (OverflowException)
         {
-            return ParseError("ArcDPS", receivedAt, "Malformed combat values");
+            return ParseError("ArcDPS", receivedAt, Loc.T("Malformed combat values"));
         }
     }
 
@@ -116,11 +117,11 @@ public sealed class CombatEventNormalizer
             long amount = GetInt64(message, "amount");
             ulong targetId = GetUInt64(message, "targetId");
             if (amount <= 0 || targetId == 0)
-                return ParseError("HealingStats", receivedAt, "Malformed HealingEvent payload");
+                return ParseError("HealingStats", receivedAt, Loc.T("Malformed HealingEvent payload"));
 
             var target = new NormalizedActor(
                 targetId,
-                GetString(message, "targetName", "Healing recipient"),
+                GetString(message, "targetName", Loc.T("Healing recipient")),
                 GetUInt32(message, "targetProfession"),
                 GetUInt32(message, "targetElite"),
                 0,
@@ -135,21 +136,21 @@ public sealed class CombatEventNormalizer
                     receivedAt,
                     GetInt64(message, "time"),
                     Target: target,
-                    SkillName: GetString(message, "skillName", "Healing effect"),
+                    SkillName: GetString(message, "skillName", Loc.T("Healing effect")),
                     Amount: amount)
             };
         }
         catch (InvalidOperationException)
         {
-            return ParseError("HealingStats", receivedAt, "Malformed HealingEvent payload");
+            return ParseError("HealingStats", receivedAt, Loc.T("Malformed HealingEvent payload"));
         }
         catch (FormatException)
         {
-            return ParseError("HealingStats", receivedAt, "Malformed HealingEvent payload");
+            return ParseError("HealingStats", receivedAt, Loc.T("Malformed HealingEvent payload"));
         }
         catch (OverflowException)
         {
-            return ParseError("HealingStats", receivedAt, "Malformed HealingEvent payload");
+            return ParseError("HealingStats", receivedAt, Loc.T("Malformed HealingEvent payload"));
         }
     }
 
@@ -165,7 +166,7 @@ public sealed class CombatEventNormalizer
             return null;
         return new NormalizedActor(
             id,
-            GetString(element, "name", "Unknown"),
+            GetString(element, "name", Loc.T("Unknown")),
             GetUInt32(element, "prof"),
             GetUInt32(element, "elite"),
             GetUInt32(element, "team"),

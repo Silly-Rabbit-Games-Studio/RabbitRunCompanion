@@ -73,8 +73,8 @@ public static class ProfessionCatalog
 		}
 		if (profession != 0)
 		{
-			return $"Profession {profession}";
+			return Loc.F("Profession {0}", profession);
 		}
-		return "Unknown";
+		return Loc.T("Unknown");
 	}
 }

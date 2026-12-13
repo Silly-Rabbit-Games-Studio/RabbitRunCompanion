@@ -7,6 +7,7 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Map;
 
@@ -89,11 +90,11 @@ public sealed class WvwApiClient
         CompetitiveMapState StaticMap(string status) => new(MapMode.Wvw, "", CompetitiveTeam.None,
             new WvwTeamScores(0, 0, 0),
             catalog?.Values.Where(objective => objective.MapId == mapId).ToArray() ?? [],
-            _clock.GetUtcNow(), catalog is null ? "Objective locations unavailable. " + status : status)
+            _clock.GetUtcNow(), catalog is null ? Loc.T("Objective locations unavailable. ") + status : status)
         { MapId = mapId };
 
         if (teamId < 10000)
-            return StaticMap("Choose a public WvW team or use an API key with WvW access to see live ownership.");
+            return StaticMap(Loc.T("Choose a public WvW team or use an API key with WvW access to see live ownership."));
 
         try
         {
@@ -101,7 +102,7 @@ public sealed class WvwApiClient
             var match = ParseMatch(json);
             var state = WvwMatchResolver.Resolve(teamId, match, _clock.GetUtcNow(), mapId);
             if (state.AssignedTeam == CompetitiveTeam.None) return StaticMap(state.Status);
-            if (!state.HasLiveOwnership) return StaticMap("This map is not listed in the current match.");
+            if (!state.HasLiveOwnership) return StaticMap(Loc.T("This map is not listed in the current match."));
             var objectives = state.Objectives.Select(live =>
             {
                 if (catalog is not null && catalog.TryGetValue(live.Id, out var definition) && definition.MapId == mapId)
@@ -112,7 +113,7 @@ public sealed class WvwApiClient
         }
         catch (Exception error) when (IsDataUnavailable(error, token))
         {
-            return StaticMap("Live WvW match data is unavailable.");
+            return StaticMap(Loc.T("Live WvW match data is unavailable."));
         }
     }
 
@@ -173,7 +174,7 @@ public sealed class WvwApiClient
             guildId = guild.GetString() ?? "";
         return new WvwAccountContext(
             account.RootElement.GetProperty("world").GetInt32(),
-            world.RootElement.TryGetProperty("name", out var worldName) ? worldName.GetString() ?? "Unknown world" : "Unknown world",
+            world.RootElement.TryGetProperty("name", out var worldName) ? worldName.GetString() ?? Loc.T("Unknown world") : Loc.T("Unknown world"),
             rank,
             teamId,
             TeamName(teamId),
@@ -321,6 +322,6 @@ public sealed class WvwApiClient
         12013 => "Kormir's Library",
         12014 => "Great House Aviary",
         12015 => "Bava Nisos",
-        _ => teamId > 0 ? $"WvW Team {teamId}" : ""
+        _ => teamId > 0 ? Loc.F("WvW Team {0}", teamId) : ""
     };
 }

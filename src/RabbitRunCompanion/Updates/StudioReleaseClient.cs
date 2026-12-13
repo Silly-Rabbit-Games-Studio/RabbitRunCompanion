@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using RabbitRunCompanion.Core;
 
 [assembly: InternalsVisibleTo("RabbitRunCompanion.Tests")]
 
@@ -92,7 +93,7 @@ public sealed class StudioReleaseClient : IDisposable
     public async Task DownloadAsync(StudioRelease release, string targetZip, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(release);
-        if (!ValidRelease(release)) throw new InvalidDataException("The studio release metadata is invalid.");
+        if (!ValidRelease(release)) throw new InvalidDataException(Loc.T("The studio release metadata is invalid."));
         ArgumentException.ThrowIfNullOrWhiteSpace(targetZip);
         string destination = Path.GetFullPath(targetZip);
         if (!string.Equals(Path.GetExtension(destination), ".zip", StringComparison.OrdinalIgnoreCase))
@@ -102,7 +103,7 @@ public sealed class StudioReleaseClient : IDisposable
         deadline.CancelAfter(TimeSpan.FromMinutes(2));
         using var response = await OpenArchiveAsync(release.DownloadUri, deadline.Token).ConfigureAwait(false);
         if (response.Content.Headers.ContentLength is long length && length != release.Size)
-            throw new InvalidDataException("The downloaded archive size does not match the release.");
+            throw new InvalidDataException(Loc.T("The downloaded archive size does not match the release."));
         using var input = await response.Content.ReadAsStreamAsync(deadline.Token).ConfigureAwait(false);
         string directory = Path.GetDirectoryName(destination)!;
         Directory.CreateDirectory(directory);
@@ -121,12 +122,12 @@ public sealed class StudioReleaseClient : IDisposable
                 while ((count = await input.ReadAsync(buffer.AsMemory(), deadline.Token).ConfigureAwait(false)) != 0)
                 {
                     written += count;
-                    if (written > release.Size) throw new InvalidDataException("The archive exceeds its published size.");
+                    if (written > release.Size) throw new InvalidDataException(Loc.T("The archive exceeds its published size."));
                     hash.AppendData(buffer, 0, count);
                     await output.WriteAsync(buffer.AsMemory(0, count), deadline.Token).ConfigureAwait(false);
                 }
                 if (written != release.Size || !CryptographicOperations.FixedTimeEquals(hash.GetHashAndReset(), Convert.FromHexString(release.Sha256)))
-                    throw new InvalidDataException("The archive failed the release size or SHA-256 check.");
+                    throw new InvalidDataException(Loc.T("The archive failed the release size or SHA-256 check."));
                 await output.FlushAsync(deadline.Token).ConfigureAwait(false);
             }
             deadline.Token.ThrowIfCancellationRequested();
@@ -151,13 +152,13 @@ public sealed class StudioReleaseClient : IDisposable
                     HttpStatusCode.SeeOther or HttpStatusCode.TemporaryRedirect or HttpStatusCode.PermanentRedirect))
                 {
                     response.EnsureSuccessStatusCode();
-                    throw new InvalidDataException("Expected a complete release archive.");
+                    throw new InvalidDataException(Loc.T("Expected a complete release archive."));
                 }
                 var next = response.Headers.Location;
                 if (redirects >= 3 || next is not { IsAbsoluteUri: true } || next.Scheme != Uri.UriSchemeHttps ||
                     next.Port != 443 || next.UserInfo.Length != 0 || next.Fragment.Length != 0 ||
                     next.IdnHost is not ("release-assets.githubusercontent.com" or "objects.githubusercontent.com"))
-                    throw new InvalidDataException("The download did not redirect to an approved GitHub asset host.");
+                    throw new InvalidDataException(Loc.T("The download did not redirect to an approved GitHub asset host."));
                 uri = next;
             }
         }

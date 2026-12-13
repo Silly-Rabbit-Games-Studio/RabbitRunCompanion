@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using RabbitRunCompanion.Statistics;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Modules;
 
@@ -7,7 +8,7 @@ public sealed class CombatModule : IOverlayModule
 {
 	public string Id => "combat";
 
-	public string DisplayName => "Combat";
+	public string DisplayName => Loc.T("Combat");
 
 	public bool IsEnabled { get; set; } = true;
 

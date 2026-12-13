@@ -9,6 +9,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using RabbitRunCompanion.Core;
 using RabbitRunCompanion.Modules;
 using RabbitRunCompanion.Statistics;
 
@@ -48,7 +49,7 @@ public sealed class StatisticsWindow : Window
     {
         ArgumentNullException.ThrowIfNull(provider);
         _provider = provider;
-        Title = "Rabbit Run Companion Statistics";
+        Title = Loc.T("Rabbit Run Companion Statistics");
         Width = 540;
         Height = 285;
         MinWidth = 420;
@@ -63,37 +64,37 @@ public sealed class StatisticsWindow : Window
 
         _tabs.Background = Brushes.Transparent;
         _tabs.BorderThickness = new Thickness(0);
-        _tabs.Items.Add(MakeTab(StatisticsTab.Combat, "ARC DAMAGE", Combat,
-            ("Player", "Player"), ("Profession", "Profession"), ("Target", "Target"),
-            ("Damage", "Damage"), ("DPS", "Dps")));
-        _tabs.Items.Add(MakeTab(StatisticsTab.Healing, "HEALING", Healing,
-            ("Healer", "Player"), ("Healed", "Target"), ("Profession", "Profession"),
-            ("Healing skill/effect", "Skill"), ("Healing", "Healing"),
-            ("HPS", "Hps"), ("Revives", "Revives")));
-        _tabs.Items.Add(MakeTab(StatisticsTab.Boons, "BOONS", Boons,
-            ("Player", "Player"), ("Profession", "Profession"),
+        _tabs.Items.Add(MakeTab(StatisticsTab.Combat, Loc.T("ARC DAMAGE"), Combat,
+            (Loc.T("Player"), "Player"), (Loc.T("Profession"), "Profession"), (Loc.T("Target"), "Target"),
+            (Loc.T("Damage"), "Damage"), (Loc.T("DPS"), "Dps")));
+        _tabs.Items.Add(MakeTab(StatisticsTab.Healing, Loc.T("HEALING"), Healing,
+            (Loc.T("Healer"), "Player"), (Loc.T("Healed"), "Target"), (Loc.T("Profession"), "Profession"),
+            (Loc.T("Healing skill/effect"), "Skill"), (Loc.T("Healing"), "Healing"),
+            (Loc.T("HPS"), "Hps"), (Loc.T("Revives"), "Revives")));
+        _tabs.Items.Add(MakeTab(StatisticsTab.Boons, Loc.T("BOONS"), Boons,
+            (Loc.T("Player"), "Player"), (Loc.T("Profession"), "Profession"),
             // Live: seconds left for each boon, stacks for Might and Stability.
-            ("Quick s", "Quickness"), ("Alac s", "Alacrity"), ("Might ×", "Might"),
-            ("Prot s", "Protection"), ("Fury s", "Fury"), ("Regen s", "Regeneration"),
-            ("Resol s", "Resolution"), ("Vigor s", "Vigor"), ("Stab ×", "Stability"),
-            ("Aegis s", "Aegis"), ("Swift s", "Swiftness"), ("Resist s", "Resistance")));
+            (Loc.T("Quick s"), "Quickness"), (Loc.T("Alac s"), "Alacrity"), (Loc.T("Might ×"), "Might"),
+            (Loc.T("Prot s"), "Protection"), (Loc.T("Fury s"), "Fury"), (Loc.T("Regen s"), "Regeneration"),
+            (Loc.T("Resol s"), "Resolution"), (Loc.T("Vigor s"), "Vigor"), (Loc.T("Stab ×"), "Stability"),
+            (Loc.T("Aegis s"), "Aegis"), (Loc.T("Swift s"), "Swiftness"), (Loc.T("Resist s"), "Resistance")));
         // Whole-fight view: % of the fight each boon was up (average stacks for Might and Stability).
-        _tabs.Items.Add(MakeTab(StatisticsTab.BoonUptime, "BOON UPTIME", BoonUptime,
-            ("Player", "Player"), ("Profession", "Profession"),
-            ("Quick %", "Quickness"), ("Alac %", "Alacrity"), ("Might", "Might"),
-            ("Prot %", "Protection"), ("Fury %", "Fury"), ("Regen %", "Regeneration"),
-            ("Resol %", "Resolution"), ("Vigor %", "Vigor"), ("Stab", "Stability"),
-            ("Aegis %", "Aegis"), ("Swift %", "Swiftness"), ("Resist %", "Resistance")));
-        _tabs.Items.Add(MakeTab(StatisticsTab.Npcs, "NPCS", Npcs,
-            ("NPC", "Npc"), ("Target/Owner", "Target"), ("Type", "Type"),
-            ("Damage taken", "DamageTaken")));
-        _tabs.Items.Add(MakeTab(StatisticsTab.Siege, "SIEGE", Siege,
-            ("WvW weapon", "Npc"), ("Target/Owner", "Target"), ("Type", "Type"),
-            ("Damage taken", "DamageTaken")));
-        _tabs.Items.Add(MakeTab(StatisticsTab.RealTime, "REAL TIME", RealTime,
-            ("Time", "Time"), ("Source", "Source"), ("Category", "Category"),
-            ("Actor", "Actor"), ("Target", "Target"), ("Summary", "Summary"),
-            ("Status", "Status")));
+        _tabs.Items.Add(MakeTab(StatisticsTab.BoonUptime, Loc.T("BOON UPTIME"), BoonUptime,
+            (Loc.T("Player"), "Player"), (Loc.T("Profession"), "Profession"),
+            (Loc.T("Quick %"), "Quickness"), (Loc.T("Alac %"), "Alacrity"), (Loc.T("Might"), "Might"),
+            (Loc.T("Prot %"), "Protection"), (Loc.T("Fury %"), "Fury"), (Loc.T("Regen %"), "Regeneration"),
+            (Loc.T("Resol %"), "Resolution"), (Loc.T("Vigor %"), "Vigor"), (Loc.T("Stab"), "Stability"),
+            (Loc.T("Aegis %"), "Aegis"), (Loc.T("Swift %"), "Swiftness"), (Loc.T("Resist %"), "Resistance")));
+        _tabs.Items.Add(MakeTab(StatisticsTab.Npcs, Loc.T("NPCS"), Npcs,
+            (Loc.T("NPC"), "Npc"), (Loc.T("Target/Owner"), "Target"), (Loc.T("Type"), "Type"),
+            (Loc.T("Damage taken"), "DamageTaken")));
+        _tabs.Items.Add(MakeTab(StatisticsTab.Siege, Loc.T("SIEGE"), Siege,
+            (Loc.T("WvW weapon"), "Npc"), (Loc.T("Target/Owner"), "Target"), (Loc.T("Type"), "Type"),
+            (Loc.T("Damage taken"), "DamageTaken")));
+        _tabs.Items.Add(MakeTab(StatisticsTab.RealTime, Loc.T("REAL TIME"), RealTime,
+            (Loc.T("Time"), "Time"), (Loc.T("Source"), "Source"), (Loc.T("Category"), "Category"),
+            (Loc.T("Actor"), "Actor"), (Loc.T("Target"), "Target"), (Loc.T("Summary"), "Summary"),
+            (Loc.T("Status"), "Status")));
 
         _status = new TextBlock
         {
@@ -102,7 +103,7 @@ public sealed class StatisticsWindow : Window
             FontSize = 11,
             Margin = new Thickness(6, 8, 6, 0)
         };
-        _tabs.Items.Add(new TabItem { Header = "COMBAT METER", Content = new ScrollViewer {
+        _tabs.Items.Add(new TabItem { Header = Loc.T("COMBAT METER"), Content = new ScrollViewer {
             Content = Personal, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } });
         _tabs.SelectionChanged += (_, _) => _status.Visibility =
             _tabs.SelectedIndex == (int)StatisticsTab.Personal ? Visibility.Collapsed : Visibility.Visible;

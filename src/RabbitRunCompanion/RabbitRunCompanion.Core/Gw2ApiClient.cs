@@ -25,7 +25,7 @@ public sealed class Gw2ApiClient : IDisposable
 		response.EnsureSuccessStatusCode();
 		int[] array = (await response.Content.ReadFromJsonAsync<int[]>(token)) ?? Array.Empty<int>();
 		PublicSpecializationCount = array.Length;
-		return $"Public GW2 data connected: {array.Length} specializations available.";
+		return Loc.F("Public GW2 data connected: {0} specializations available.", array.Length);
 	}
 
 	public async Task<string> LoadAccountSummaryAsync(string apiKey, CancellationToken token = default(CancellationToken))
@@ -40,11 +40,11 @@ public sealed class Gw2ApiClient : IDisposable
 		using JsonDocument tokenJson = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync(token));
 		JsonElement value;
 		string permissions = (tokenJson.RootElement.TryGetProperty("permissions", out value) ? string.Join(", ", from x in value.EnumerateArray()
-			select x.GetString()) : "unknown");
+			select x.GetString()) : Loc.T("unknown"));
 		using HttpResponseMessage accountResponse = await client.GetAsync("v2/account", token);
 		accountResponse.EnsureSuccessStatusCode();
 		using JsonDocument accountJson = JsonDocument.Parse(await accountResponse.Content.ReadAsStringAsync(token));
-		string accountName = accountJson.RootElement.GetProperty("name").GetString() ?? "Account";
+		string accountName = accountJson.RootElement.GetProperty("name").GetString() ?? Loc.T("Account");
 		using HttpResponseMessage charactersResponse = await client.GetAsync("v2/characters?page=0&page_size=200", token);
 		charactersResponse.EnsureSuccessStatusCode();
 		using JsonDocument jsonDocument = JsonDocument.Parse(await charactersResponse.Content.ReadAsStringAsync(token));
@@ -110,11 +110,20 @@ public sealed class Gw2ApiClient : IDisposable
 				}
 			}
 			KeyValuePair<string, int> keyValuePair = dictionary.MaxBy((KeyValuePair<string, int> x) => x.Value);
-			string value11 = ((keyValuePair.Value > 0) ? keyValuePair.Key : "Role not available from API equipment data");
-			return $"{value2} — Level {@int} {value3}\n  Build: {value11}; {value4} equipment entries; {value6} build tabs";
+			string value11 = ((keyValuePair.Value > 0) ? RoleLabel(keyValuePair.Key) : Loc.T("Role not available from API equipment data"));
+			return value2 + " — " + Loc.F("Level {0} {1}", @int, value3) + "\n  " + Loc.F("Build: {0}; {1} equipment entries; {2} build tabs", value11, value4, value6);
 		}).ToArray();
-		return $"{accountName}\nPermissions: {permissions}\nCharacters: {array.Length}\n\n{string.Join("\n", array)}";
+		return accountName + "\n" + Loc.F("Permissions: {0}", permissions) + "\n" + Loc.F("Characters: {0}", array.Length) + "\n\n" + string.Join("\n", array);
 	}
+
+	private static string RoleLabel(string role) => role switch
+	{
+		"Power DPS" => Loc.T("Power DPS"),
+		"Condition DPS" => Loc.T("Condition DPS"),
+		"Healing/Support" => Loc.T("Healing/Support"),
+		"Durability" => Loc.T("Durability"),
+		_ => role
+	};
 
 	public void Dispose()
 	{

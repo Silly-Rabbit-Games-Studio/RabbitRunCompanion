@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion.Statistics;
 
@@ -97,11 +98,11 @@ public sealed class OwnedStatisticsProvider
 
     public static string StatusTextFor(OwnedProviderStatus status) => status switch
     {
-        OwnedProviderStatus.Connected => "Connected",
-        OwnedProviderStatus.WaitingForExtension => "Waiting for Rabbit Run Companion extension",
-        OwnedProviderStatus.CompatibilityPending => "Compatibility pending",
-        OwnedProviderStatus.ProtocolMismatch => "Protocol mismatch",
-        _ => "Compatibility pending"
+        OwnedProviderStatus.Connected => Loc.T("Connected"),
+        OwnedProviderStatus.WaitingForExtension => Loc.T("Waiting for Rabbit Run Companion extension"),
+        OwnedProviderStatus.CompatibilityPending => Loc.T("Compatibility pending"),
+        OwnedProviderStatus.ProtocolMismatch => Loc.T("Protocol mismatch"),
+        _ => Loc.T("Compatibility pending")
     };
 
     private void ResetCore(DateTimeOffset at)

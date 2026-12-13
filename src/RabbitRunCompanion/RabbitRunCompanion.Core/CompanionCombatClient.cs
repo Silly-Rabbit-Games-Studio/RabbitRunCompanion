@@ -450,7 +450,7 @@ public sealed class CompanionCombatClient : IAsyncDisposable
         if (id == 0 && name.Length == 0 && accountName.Length == 0) return true;
         actor = new NormalizedActor(
             id,
-            name.Length > 0 ? name : accountName.Length > 0 ? accountName : "Unknown",
+            name.Length > 0 ? name : accountName.Length > 0 ? accountName : Loc.T("Unknown"),
             profession,
             elite,
             team,

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Web.WebView2.Wpf;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion;
 
@@ -15,7 +16,7 @@ public sealed class EfficiencyWindow : Window
 
 	public EfficiencyWindow()
 	{
-		base.Title = "Rabbit Run Companion - GW2Efficiency";
+		base.Title = Loc.T("Rabbit Run Companion - GW2Efficiency");
 		base.Width = 1180.0;
 		base.Height = 760.0;
 		base.MinWidth = 760.0;
@@ -26,22 +27,22 @@ public sealed class EfficiencyWindow : Window
 			Orientation = Orientation.Horizontal,
 			Background = new SolidColorBrush(Color.FromRgb(22, 28, 37))
 		};
-		stackPanel.Children.Add(MakeButton("BACK", delegate
+		stackPanel.Children.Add(MakeButton(Loc.T("BACK"), delegate
 		{
 			if (_browser.CanGoBack)
 			{
 				_browser.GoBack();
 			}
 		}));
-		stackPanel.Children.Add(MakeButton("HOME", delegate
+		stackPanel.Children.Add(MakeButton(Loc.T("HOME"), delegate
 		{
 			_browser.Source = Home;
 		}));
-		stackPanel.Children.Add(MakeButton("API KEYS", delegate
+		stackPanel.Children.Add(MakeButton(Loc.T("API KEYS"), delegate
 		{
 			_browser.Source = new Uri("https://gw2efficiency.com/user/api-keys");
 		}));
-		stackPanel.Children.Add(MakeButton("OPEN IN BROWSER", delegate
+		stackPanel.Children.Add(MakeButton(Loc.T("OPEN IN BROWSER"), delegate
 		{
 			Process.Start(new ProcessStartInfo(_browser.Source?.AbsoluteUri ?? Home.AbsoluteUri)
 			{
@@ -50,7 +51,7 @@ public sealed class EfficiencyWindow : Window
 		}));
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = "GW2Efficiency inside RabbitRunCompanion",
+			Text = Loc.T("GW2Efficiency inside Rabbit Run Companion"),
 			Foreground = new SolidColorBrush(Color.FromRgb(230, 185, 92)),
 			FontWeight = FontWeights.Bold,
 			VerticalAlignment = VerticalAlignment.Center,
@@ -70,7 +71,7 @@ public sealed class EfficiencyWindow : Window
 			}
 			catch (Exception ex)
 			{
-				MessageBox.Show(this, "The Microsoft Edge WebView could not start.\n\n" + ex.Message, "Rabbit Run Companion", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+				MessageBox.Show(this, Loc.F("The Microsoft Edge WebView could not start.\n\n{0}", ex.Message), "Rabbit Run Companion", MessageBoxButton.OK, MessageBoxImage.Exclamation);
 			}
 		};
 	}

@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Web.WebView2.Wpf;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion;
 
@@ -41,7 +42,7 @@ public sealed class WebResourceWindow : Window
 	public WebResourceWindow(string resourceTitle, string homeUrl)
 	{
 		_home = new Uri(homeUrl);
-		base.Title = "Rabbit Run Companion - " + resourceTitle;
+		base.Title = Loc.F("Rabbit Run Companion - {0}", resourceTitle);
 		base.Width = 1180.0;
 		base.Height = 760.0;
 		base.MinWidth = 760.0;
@@ -52,29 +53,29 @@ public sealed class WebResourceWindow : Window
 			Orientation = Orientation.Horizontal,
 			Background = new SolidColorBrush(Color.FromRgb(22, 28, 37))
 		};
-		stackPanel.Children.Add(MakeButton("BACK", delegate
+		stackPanel.Children.Add(MakeButton(Loc.T("BACK"), delegate
 		{
 			if (_browser.CanGoBack)
 			{
 				_browser.GoBack();
 			}
 		}));
-		stackPanel.Children.Add(MakeButton("FORWARD", delegate
+		stackPanel.Children.Add(MakeButton(Loc.T("FORWARD"), delegate
 		{
 			if (_browser.CanGoForward)
 			{
 				_browser.GoForward();
 			}
 		}));
-		stackPanel.Children.Add(MakeButton("HOME", delegate
+		stackPanel.Children.Add(MakeButton(Loc.T("HOME"), delegate
 		{
 			_browser.Source = _home;
 		}));
-		stackPanel.Children.Add(MakeButton("REFRESH", delegate
+		stackPanel.Children.Add(MakeButton(Loc.T("REFRESH"), delegate
 		{
 			_browser.Reload();
 		}));
-		stackPanel.Children.Add(MakeButton("OPEN IN BROWSER", delegate
+		stackPanel.Children.Add(MakeButton(Loc.T("OPEN IN BROWSER"), delegate
 		{
 			Process.Start(new ProcessStartInfo(_browser.Source?.AbsoluteUri ?? _home.AbsoluteUri)
 			{
@@ -107,7 +108,7 @@ public sealed class WebResourceWindow : Window
 			}
 			catch (Exception ex)
 			{
-				MessageBox.Show(this, "The in-app browser could not start.\n\n" + ex.Message, "Rabbit Run Companion", MessageBoxButton.OK, MessageBoxImage.Exclamation);
+				MessageBox.Show(this, Loc.F("The in-app browser could not start.\n\n{0}", ex.Message), "Rabbit Run Companion", MessageBoxButton.OK, MessageBoxImage.Exclamation);
 			}
 		};
 		base.Closed += delegate
@@ -120,7 +121,7 @@ public sealed class WebResourceWindow : Window
 	private void Navigate(string resourceTitle, string homeUrl)
 	{
 		_home = new Uri(homeUrl);
-		base.Title = "Rabbit Run Companion - " + resourceTitle;
+		base.Title = Loc.F("Rabbit Run Companion - {0}", resourceTitle);
 		_heading.Text = resourceTitle.ToUpperInvariant();
 		if (_browser.CoreWebView2 != null)
 		{

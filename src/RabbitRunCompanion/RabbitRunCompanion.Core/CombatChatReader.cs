@@ -69,7 +69,7 @@ public sealed class CombatChatReader : IDisposable
         token.ThrowIfCancellationRequested();
         var originalDpi = SetThreadDpiAwarenessContext(new nint(-4)); // per-monitor v2
         if (originalDpi == 0)
-            throw new InvalidOperationException("Windows could not verify the display scale for the selected chat area.");
+            throw new InvalidOperationException(Loc.T("Windows could not verify the display scale for the selected chat area."));
         byte[] pixels;
         bool fromGameSurface;
         try
@@ -77,7 +77,7 @@ public sealed class CombatChatReader : IDisposable
             if (!TryGetForegroundGameWindow(out var window))
             {
                 Dispose();
-                throw new InvalidOperationException("Focus the Guild Wars 2 window to read combat chat.");
+                throw new InvalidOperationException(Loc.T("Focus the Guild Wars 2 window to read combat chat."));
             }
             if (window != _window)
             {
@@ -88,7 +88,7 @@ public sealed class CombatChatReader : IDisposable
                 (long)region.X + region.Width > bounds.Right || (long)region.Y + region.Height > bounds.Bottom)
             {
                 Dispose();
-                throw new InvalidOperationException("Select a combat-chat area inside the current game window.");
+                throw new InvalidOperationException(Loc.T("Select a combat-chat area inside the current game window."));
             }
             if (_lastRegion != region) _lastLines = null;
             _lastRegion = region;
@@ -110,14 +110,14 @@ public sealed class CombatChatReader : IDisposable
                     if (hr == unchecked((int)0x800704D5)) // ERROR_RETRY after a resize
                     {
                         _lastLines = null;
-                        throw new InvalidOperationException("Resizing the capture to the game window.");
+                        throw new InvalidOperationException(Loc.T("Resizing the capture to the game window."));
                     }
                     if (hr != 0)
                     {
                         crop = null;
                         _lastLines = null;
                         if (hr == 1 && ++_missingFrames < 3)
-                            throw new InvalidOperationException("Waiting for a game frame. Keep the combat tab visible in the focused game.");
+                            throw new InvalidOperationException(Loc.T("Waiting for a game frame. Keep the combat tab visible in the focused game."));
                         _captureError = hr;
                         _capture.Dispose();
                         _capture = null;
@@ -136,20 +136,20 @@ public sealed class CombatChatReader : IDisposable
             if (NativeMethods.GetForegroundWindow() != window)
             {
                 Dispose();
-                throw new InvalidOperationException("Focus the Guild Wars 2 window to read combat chat.");
+                throw new InvalidOperationException(Loc.T("Focus the Guild Wars 2 window to read combat chat."));
             }
             pixels = crop ?? CopyVisibleRegion(window, region);
             if (!TryGetForegroundGameWindow(out var current) || current != window)
             {
                 Dispose();
-                throw new InvalidOperationException("Focus the Guild Wars 2 window to read combat chat.");
+                throw new InvalidOperationException(Loc.T("Focus the Guild Wars 2 window to read combat chat."));
             }
             if (IsUniform(pixels))
             {
                 _lastLines = null;
                 if (_captureError == unchecked((int)0x80070005))
-                    throw new InvalidOperationException("Windows denied game-window capture and the fallback sees a blank area. Check screenshot permissions and show the combat tab in windowed or borderless mode.");
-                throw new InvalidOperationException("The selected chat area is blank. Show the combat messages and select their lines in windowed or borderless mode.");
+                    throw new InvalidOperationException(Loc.T("Windows denied game-window capture and the fallback sees a blank area. Check screenshot permissions and show the combat tab in windowed or borderless mode."));
+                throw new InvalidOperationException(Loc.T("The selected chat area is blank. Show the combat messages and select their lines in windowed or borderless mode."));
             }
         }
         finally
@@ -162,9 +162,9 @@ public sealed class CombatChatReader : IDisposable
         {
             int hr = RecognizeCombatChat(pixels, region.Width, region.Height, out result);
             if (hr == unchecked((int)0x80070717)) // ERROR_RESOURCE_LANG_NOT_FOUND
-                throw new InvalidOperationException("Install English optical character recognition in Windows Language settings.");
+                throw new InvalidOperationException(Loc.T("Install English optical character recognition in Windows Language settings."));
             if (hr < 0)
-                throw new InvalidOperationException($"Windows text recognition is unavailable (0x{hr:X8}).");
+                throw new InvalidOperationException(Loc.F("Windows text recognition is unavailable (0x{0:X8}).", hr));
             token.ThrowIfCancellationRequested();
             var lines = Marshal.PtrToStringBSTR(result).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             _lastLines = fromGameSurface ? lines : null;
@@ -173,7 +173,7 @@ public sealed class CombatChatReader : IDisposable
         }
         catch (Exception e) when (e is DllNotFoundException or BadImageFormatException or EntryPointNotFoundException)
         {
-            throw new InvalidOperationException("The Windows x64 text reader is missing. Extract the entire Rabbit Run Companion package.", e);
+            throw new InvalidOperationException(Loc.T("The Windows x64 text reader is missing. Extract the entire Rabbit Run Companion package."), e);
         }
         finally
         {
@@ -198,7 +198,7 @@ public sealed class CombatChatReader : IDisposable
         try
         {
             if (source == 0 || (memory = NativeMethods.CreateCompatibleDC(source)) == 0)
-                throw new InvalidOperationException("Cannot read the game window. Try windowed or borderless mode.");
+                throw new InvalidOperationException(Loc.T("Cannot read the game window. Try windowed or borderless mode."));
             var info = new NativeMethods.BitmapInfo
             {
                 Header = new NativeMethods.BitmapInfoHeader
@@ -211,9 +211,9 @@ public sealed class CombatChatReader : IDisposable
             if (bitmap == 0 || bits == 0 || (previous = NativeMethods.SelectObject(memory, bitmap)) is 0 or -1 ||
                 !NativeMethods.BitBlt(memory, 0, 0, region.Width, region.Height, source, before.X, before.Y, NativeMethods.SourceCopy) ||
                 !GdiFlush())
-                throw new InvalidOperationException("Cannot read combat chat. Try windowed or borderless mode.");
+                throw new InvalidOperationException(Loc.T("Cannot read combat chat. Try windowed or borderless mode."));
             if (GetUncoveredCrop(window, region) != before)
-                throw new InvalidOperationException("The game window moved. Waiting for its new position.");
+                throw new InvalidOperationException(Loc.T("The game window moved. Waiting for its new position."));
             byte[] pixels = new byte[checked(region.Width * region.Height * 4)];
             Marshal.Copy(bits, pixels, 0, pixels.Length);
             return pixels;
@@ -231,17 +231,17 @@ public sealed class CombatChatReader : IDisposable
     {
         var origin = new NativeMethods.NativePoint { X = region.X, Y = region.Y };
         if (!TryGetForegroundGameWindow(out var current) || current != window || !NativeMethods.ClientToScreen(window, ref origin))
-            throw new InvalidOperationException("Focus the Guild Wars 2 window to read combat chat.");
+            throw new InvalidOperationException(Loc.T("Focus the Guild Wars 2 window to read combat chat."));
         if (!NativeMethods.GetClientRect(window, out var client) || region.X > client.Right - region.Width ||
             region.Y > client.Bottom - region.Height)
-            throw new InvalidOperationException("Select a combat-chat area inside the current game window.");
+            throw new InvalidOperationException(Loc.T("Select a combat-chat area inside the current game window."));
         var rect = new NativeMethods.NativeRect { Left = origin.X, Top = origin.Y,
             Right = checked(origin.X + region.Width), Bottom = checked(origin.Y + region.Height) };
         nint monitor = MonitorFromRect(ref rect, 0);
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
         if (monitor == 0 || !GetMonitorInfoW(monitor, ref info) || rect.Left < info.Monitor.Left ||
             rect.Top < info.Monitor.Top || rect.Right > info.Monitor.Right || rect.Bottom > info.Monitor.Bottom)
-            throw new InvalidOperationException("Keep the entire selected combat-chat area visible on one monitor.");
+            throw new InvalidOperationException(Loc.T("Keep the entire selected combat-chat area visible on one monitor."));
 
         bool intersects(NativeMethods.NativeRect other) =>
             other.Left < rect.Right && other.Right > rect.Left && other.Top < rect.Bottom && other.Bottom > rect.Top;
@@ -255,7 +255,7 @@ public sealed class CombatChatReader : IDisposable
             return !coveredByChild;
         }, 0);
         if (coveredByChild)
-            throw new InvalidOperationException("Uncover the selected combat messages so the window reader can see them.");
+            throw new InvalidOperationException(Loc.T("Uncover the selected combat messages so the window reader can see them."));
         nint above = window;
         // Even a small topmost popup can cover text inside the rectangle.
         // Check whole window bounds, including transparent regions, on both sides of the GDI copy.
@@ -268,7 +268,7 @@ public sealed class CombatChatReader : IDisposable
             if (!GetWindowRect(above, out var other)) break;
             if (intersects(other)) break;
         }
-        throw new InvalidOperationException("Uncover the selected combat messages so the window reader can see them.");
+        throw new InvalidOperationException(Loc.T("Uncover the selected combat messages so the window reader can see them."));
     }
 
     [DllImport("user32.dll", ExactSpelling = true)]

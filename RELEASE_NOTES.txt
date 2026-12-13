@@ -1,3 +1,6 @@
+RabbitRunCompanion 0.0.0.2
+- Languages: English, Deutsch, Français, Español and 中文. The app follows the PC's Windows language; choose another under MORE > TOOLS > LANGUAGE.
+
 RabbitRunCompanion 0.0.0.1
 - First release under the new name Rabbit Run Companion (formerly GW2Citadel 0.2.9.6). Settings, map data and a saved API key carry over automatically, and the old arcdps_gw2citadel.dll plugin is replaced by arcdps_rabbitrun.dll.
 

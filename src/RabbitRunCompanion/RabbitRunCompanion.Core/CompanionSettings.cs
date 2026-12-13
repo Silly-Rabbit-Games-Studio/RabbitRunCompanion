@@ -29,6 +29,8 @@ public sealed record CompanionSettings
     public int WvwFollowTeamId { get; init; }
     /// <summary>Game folder where the player installed the Rabbit Run Companion plugin; kept up to date automatically.</summary>
     public string? PluginGameFolder { get; init; }
+    /// <summary>On-screen language code (en, de, fr, es, zh); empty follows the PC's Windows language.</summary>
+    public string Language { get; init; } = "";
     public VisibleMarkerSettings VisibleMarkers
     {
         get => _visibleMarkers ?? new VisibleMarkerSettings();

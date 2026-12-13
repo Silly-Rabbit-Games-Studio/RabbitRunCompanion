@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using RabbitRunCompanion.Core;
 
 namespace RabbitRunCompanion;
 
@@ -27,7 +28,7 @@ public sealed class EliteInsightsWindow : Window
 			Foreground = Brushes.White,
 			TextWrapping = TextWrapping.Wrap
 		};
-		base.Title = "Rabbit Run Companion Elite Insights";
+		base.Title = Loc.T("Rabbit Run Companion Elite Insights");
 		base.Width = 470.0;
 		base.Height = 285.0;
 		base.Background = new SolidColorBrush(Color.FromRgb(22, 28, 37));
@@ -37,27 +38,27 @@ public sealed class EliteInsightsWindow : Window
 		};
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = "ELITE INSIGHTS REPORTS",
+			Text = Loc.T("ELITE INSIGHTS REPORTS"),
 			Foreground = new SolidColorBrush(Color.FromRgb(230, 185, 92)),
 			FontWeight = FontWeights.Bold,
 			FontSize = 17.0
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = "Turn arcDPS EVTC encounter logs into detailed HTML combat reports.",
+			Text = Loc.T("Turn arcDPS EVTC encounter logs into detailed HTML combat reports."),
 			Foreground = new SolidColorBrush(Color.FromRgb(190, 200, 212)),
 			Margin = new Thickness(0.0, 8.0, 0.0, 12.0),
 			TextWrapping = TextWrapping.Wrap
 		});
-		stackPanel.Children.Add(MakeButton("PARSE LATEST LOG", delegate
+		stackPanel.Children.Add(MakeButton(Loc.T("PARSE LATEST LOG"), delegate
 		{
 			ParseLatest();
 		}));
-		stackPanel.Children.Add(MakeButton("OPEN COMBAT LOG FOLDER", delegate
+		stackPanel.Children.Add(MakeButton(Loc.T("OPEN COMBAT LOG FOLDER"), delegate
 		{
 			OpenLogs();
 		}));
-		stackPanel.Children.Add(MakeButton("OPEN OFFICIAL ELITE INSIGHTS DOWNLOAD", delegate
+		stackPanel.Children.Add(MakeButton(Loc.T("OPEN OFFICIAL ELITE INSIGHTS DOWNLOAD"), delegate
 		{
 			OpenOfficialDownload();
 		}));
@@ -66,7 +67,7 @@ public sealed class EliteInsightsWindow : Window
 		base.Content = stackPanel;
 		base.Loaded += delegate
 		{
-			_status.Text = (File.Exists(_parser) ? "Elite Insights is ready inside the Rabbit Run Companion folder." : "Install Elite Insights into the 'Elite Insights' folder beside RabbitRunCompanion.exe.");
+			_status.Text = (File.Exists(_parser) ? Loc.T("Elite Insights is ready inside the Rabbit Run Companion folder.") : Loc.T("Install Elite Insights into the 'Elite Insights' folder beside RabbitRunCompanion.exe."));
 		};
 	}
 
@@ -74,20 +75,20 @@ public sealed class EliteInsightsWindow : Window
 	{
 		if (!File.Exists(_parser))
 		{
-			_status.Text = "Elite Insights is not installed. Download it from the official project and extract it into the Elite Insights folder.";
+			_status.Text = Loc.T("Elite Insights is not installed. Download it from the official project and extract it into the Elite Insights folder.");
 			return;
 		}
 		string? text = FindLatestLog();
 		if (text == null)
 		{
-			_status.Text = "No arcDPS EVTC logs were found yet.";
+			_status.Text = Loc.T("No arcDPS EVTC logs were found yet.");
 			return;
 		}
 		Process.Start(new ProcessStartInfo(_parser, "\"" + text + "\"")
 		{
 			WorkingDirectory = Path.GetDirectoryName(_parser)
 		});
-		_status.Text = "Opened the latest encounter: " + Path.GetFileName(text);
+		_status.Text = Loc.F("Opened the latest encounter: {0}", Path.GetFileName(text));
 	}
 
 	private string? FindLatestLog()
@@ -118,11 +119,11 @@ public sealed class EliteInsightsWindow : Window
 			{
 				UseShellExecute = true
 			});
-			_status.Text = "Opened the official Elite Insights release. Rabbit Run Companion did not download or install anything.";
+			_status.Text = Loc.T("Opened the official Elite Insights release. Rabbit Run Companion did not download or install anything.");
 		}
 		catch (Exception ex)
 		{
-			_status.Text = "Could not open the official release: " + ex.Message;
+			_status.Text = Loc.F("Could not open the official release: {0}", ex.Message);
 		}
 	}
 
