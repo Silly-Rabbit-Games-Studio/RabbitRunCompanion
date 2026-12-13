@@ -7,11 +7,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$projectPath = Join-Path $repoRoot 'src\GW2Citadel\GW2Citadel.csproj'
+$projectPath = Join-Path $repoRoot 'src\RabbitRunCompanion\RabbitRunCompanion.csproj'
 $nativeBuildScript = Join-Path $repoRoot 'scripts\Build-ArcExtension.ps1'
 $publicKeySource = Join-Path $repoRoot 'trust\visible-marker-preview-signing-public.cer'
 $publicKeySha256 = '54A83EC0A3614FCCE02029AFE0CC58ECA85BD85392E70B92D31DA35143462638'
-$signingKeyName = 'GW2Citadel-VisibleMarker-Preview-P256'
+$signingKeyName = 'RabbitRunCompanion-VisibleMarker-Preview-P256'
 $usingDefaultOutput = [string]::IsNullOrWhiteSpace($OutputRoot)
 
 if ([string]::IsNullOrWhiteSpace($Version)) {
@@ -33,23 +33,23 @@ else {
 }
 $OutputRoot = [IO.Path]::GetFullPath($OutputRoot)
 $publishRoot = Join-Path $OutputRoot 'build\publish'
-$packageName = "GW2Citadel-Patcher2-v$Version-win-x64"
+$packageName = "RabbitRunCompanion-Patcher2-v$Version-win-x64"
 $packageRoot = Join-Path $OutputRoot "staging\$packageName"
 $zipPath = Join-Path $OutputRoot "$packageName.zip"
-$manifestPath = Join-Path $manifestDirectory 'GW2Citadel-patcher2-preview.json'
+$manifestPath = Join-Path $manifestDirectory 'RabbitRunCompanion-patcher2-preview.json'
 $signaturePath = "$manifestPath.sig"
 
 $publishedAppFiles = @(
-    'GW2Citadel.exe',
-    'GW2Citadel.dll',
-    'GW2Citadel.Ocr.dll',
-    'GW2Citadel.Protocol.dll',
-    'GW2Citadel.deps.json',
-    'GW2Citadel.runtimeconfig.json'
+    'RabbitRunCompanion.exe',
+    'RabbitRunCompanion.dll',
+    'RabbitRunCompanion.Ocr.dll',
+    'RabbitRunCompanion.Protocol.dll',
+    'RabbitRunCompanion.deps.json',
+    'RabbitRunCompanion.runtimeconfig.json'
 )
 $ownedFiles = $publishedAppFiles + @(
-    'arcdps_gw2citadel.dll',
-    'GW2Citadel-Self-Repair.ps1',
+    'arcdps_rabbitrun.dll',
+    'RabbitRunCompanion-Self-Repair.ps1',
     'trust\patcher2-signing-public.cer'
 )
 $runtimeFiles = @(
@@ -227,9 +227,9 @@ function Write-SignedOwnedManifest {
         signature = [ordered]@{
             algorithm = 'ECDSA_P256_SHA256'
             publicKeySha256 = $publicKeySha256
-            detachedSignature = 'GW2Citadel-patcher2-preview.json.sig'
+            detachedSignature = 'RabbitRunCompanion-patcher2-preview.json.sig'
         }
-        repositoryOrigin = 'https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel'
+        repositoryOrigin = 'https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion'
         channel = 'patcher2-preview'
         version = $fixtureVersion
         published = $false
@@ -237,26 +237,26 @@ function Write-SignedOwnedManifest {
         compatibilityData = 'non-production synthetic GW2 build 170001 fixture; not live release evidence'
         ownedAssets = @(
             [ordered]@{
-                name = 'GW2Citadel.exe'
-                downloadUrl = "https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/v$fixtureVersion/GW2Citadel.exe"
+                name = 'RabbitRunCompanion.exe'
+                downloadUrl = "https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/v$fixtureVersion/RabbitRunCompanion.exe"
                 sha256 = (Get-FileHash -LiteralPath $ClientPath -Algorithm SHA256).Hash
                 size = (Get-Item -LiteralPath $ClientPath).Length
-                target = 'install\GW2Citadel.exe'
+                target = 'install\RabbitRunCompanion.exe'
                 compatibleGw2Build = [ordered]@{ minimum = 170001; maximum = 170001 }
             },
             [ordered]@{
-                name = 'arcdps_gw2citadel.dll'
-                downloadUrl = "https://github.com/Silly-Rabbit-Games-Studio/GW2Citadel/releases/download/v$fixtureVersion/arcdps_gw2citadel.dll"
+                name = 'arcdps_rabbitrun.dll'
+                downloadUrl = "https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion/releases/download/v$fixtureVersion/arcdps_rabbitrun.dll"
                 sha256 = (Get-FileHash -LiteralPath $ExtensionPath -Algorithm SHA256).Hash
                 size = (Get-Item -LiteralPath $ExtensionPath).Length
-                target = 'game\arcdps_gw2citadel.dll'
+                target = 'game\arcdps_rabbitrun.dll'
                 compatibleGw2Build = [ordered]@{ minimum = 170001; maximum = 170001 }
             }
         )
         officialProvider = [ordered]@{
             name = 'd3d11.dll'
             displayName = 'Official arcDPS'
-            ownedByGW2Citadel = $false
+            ownedByRabbitRunCompanion = $false
             downloadUrl = 'https://www.deltaconnected.com/arcdps/x64/d3d11.dll'
             requiresUserConfirmation = $true
         }
@@ -264,7 +264,7 @@ function Write-SignedOwnedManifest {
             [ordered]@{
                 name = 'arcdps_healing_stats.dll'
                 required = $false
-                ownedByGW2Citadel = $false
+                ownedByRabbitRunCompanion = $false
                 migrationAction = 'preserve'
                 liveReception = 'not provided by owned extension'
             }
@@ -294,9 +294,9 @@ function Assert-SignedOwnedManifest {
     $ownedManifestPath = $manifestPath
     $ownedSignaturePath = $signaturePath
     $ownedPublicKeyPath = $PackagedPublicKeyPath
-    $repairScript = Join-Path $packageRoot 'GW2Citadel-Self-Repair.ps1'
+    $repairScript = Join-Path $packageRoot 'RabbitRunCompanion-Self-Repair.ps1'
     . $repairScript -LibraryMode
-    $verified = Get-GW2CitadelVerifiedPatcher2Manifest -ManifestPath $ownedManifestPath -SignaturePath $ownedSignaturePath -PublicKeyPath $ownedPublicKeyPath
+    $verified = Get-RabbitRunCompanionVerifiedPatcher2Manifest -ManifestPath $ownedManifestPath -SignaturePath $ownedSignaturePath -PublicKeyPath $ownedPublicKeyPath
     if ($verified.published -ne $false -or
         -not ([string]$verified.compatibilityData).Contains('synthetic')) {
         throw 'The local Patcher 2 fixture must remain unpublished and synthetic.'
@@ -304,7 +304,7 @@ function Assert-SignedOwnedManifest {
 }
 
 function Invoke-ExtractedSmoke {
-    $smokeRoot = Join-Path ([IO.Path]::GetTempPath()) ('GW2Citadel-Patcher2-Smoke-' + [guid]::NewGuid().ToString('N'))
+    $smokeRoot = Join-Path ([IO.Path]::GetTempPath()) ('RabbitRunCompanion-Patcher2-Smoke-' + [guid]::NewGuid().ToString('N'))
     $localData = Join-Path $smokeRoot 'local-app-data'
     $extractRoot = Join-Path $smokeRoot 'extracted'
     $process = $null
@@ -314,7 +314,7 @@ function Invoke-ExtractedSmoke {
         Assert-PackageAllowlist -Root $extractRoot
 
         $startInfo = New-Object Diagnostics.ProcessStartInfo
-        $startInfo.FileName = Join-Path $extractRoot 'GW2Citadel.exe'
+        $startInfo.FileName = Join-Path $extractRoot 'RabbitRunCompanion.exe'
         $startInfo.Arguments = '--package-smoke-test'
         $startInfo.WorkingDirectory = $extractRoot
         $startInfo.UseShellExecute = $false
@@ -367,18 +367,18 @@ Reset-PreviewDirectory -Path $packageRoot
 
 & $nativeBuildScript -Configuration Release
 if ($LASTEXITCODE -ne 0) { throw "Native Release build failed with exit code $LASTEXITCODE." }
-$nativeDll = 'C:\.gw2citadel-build\arc-extension\Release\arcdps_gw2citadel.dll'
+$nativeDll = 'C:\.rabbitrun-build\arc-extension\Release\arcdps_rabbitrun.dll'
 Assert-Amd64PortableExecutable -Path $nativeDll
 
 & dotnet publish $projectPath -c Release -r win-x64 --self-contained false -o $publishRoot --nologo "/p:Version=$Version" "/p:InformationalVersion=$Version"
 if ($LASTEXITCODE -ne 0) { throw "Managed x64 Release publish failed with exit code $LASTEXITCODE." }
-Assert-Amd64PortableExecutable -Path (Join-Path $publishRoot 'GW2Citadel.exe')
+Assert-Amd64PortableExecutable -Path (Join-Path $publishRoot 'RabbitRunCompanion.exe')
 
 foreach ($name in ($publishedAppFiles + $runtimeFiles)) {
     Copy-AllowlistedFile -Source (Join-Path $publishRoot $name) -RelativeDestination $name
 }
-Copy-AllowlistedFile -Source $nativeDll -RelativeDestination 'arcdps_gw2citadel.dll'
-Copy-AllowlistedFile -Source (Join-Path $repoRoot 'GW2Citadel-Self-Repair.ps1') -RelativeDestination 'GW2Citadel-Self-Repair.ps1'
+Copy-AllowlistedFile -Source $nativeDll -RelativeDestination 'arcdps_rabbitrun.dll'
+Copy-AllowlistedFile -Source (Join-Path $repoRoot 'RabbitRunCompanion-Self-Repair.ps1') -RelativeDestination 'RabbitRunCompanion-Self-Repair.ps1'
 Copy-AllowlistedFile -Source $publicKeySource -RelativeDestination 'trust\patcher2-signing-public.cer'
 foreach ($name in $documentationFiles) {
     Copy-AllowlistedFile -Source (Join-Path $repoRoot $name) -RelativeDestination $name
@@ -386,10 +386,10 @@ foreach ($name in $documentationFiles) {
 
 Write-Sha256Inventory -Root $packageRoot
 Assert-PackageAllowlist -Root $packageRoot
-Assert-Amd64PortableExecutable -Path (Join-Path $packageRoot 'GW2Citadel.exe')
-Assert-Amd64PortableExecutable -Path (Join-Path $packageRoot 'GW2Citadel.Ocr.dll')
-Assert-Amd64PortableExecutable -Path (Join-Path $packageRoot 'arcdps_gw2citadel.dll')
-Write-SignedOwnedManifest -ClientPath (Join-Path $packageRoot 'GW2Citadel.exe') -ExtensionPath (Join-Path $packageRoot 'arcdps_gw2citadel.dll')
+Assert-Amd64PortableExecutable -Path (Join-Path $packageRoot 'RabbitRunCompanion.exe')
+Assert-Amd64PortableExecutable -Path (Join-Path $packageRoot 'RabbitRunCompanion.Ocr.dll')
+Assert-Amd64PortableExecutable -Path (Join-Path $packageRoot 'arcdps_rabbitrun.dll')
+Write-SignedOwnedManifest -ClientPath (Join-Path $packageRoot 'RabbitRunCompanion.exe') -ExtensionPath (Join-Path $packageRoot 'arcdps_rabbitrun.dll')
 Assert-SignedOwnedManifest -PackagedPublicKeyPath (Join-Path $packageRoot 'trust\patcher2-signing-public.cer')
 New-DeterministicZip -SourceRoot $packageRoot -DestinationPath $zipPath
 

@@ -8,9 +8,9 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
-$sourceDirectory = Join-Path $repositoryRoot 'src\GW2Citadel.ArcExtension'
+$sourceDirectory = Join-Path $repositoryRoot 'src\RabbitRunCompanion.ArcExtension'
 # Keep the native build tree short enough for MSBuild's generated tracking paths.
-$buildDirectory = 'C:\.gw2citadel-build\arc-extension'
+$buildDirectory = 'C:\.rabbitrun-build\arc-extension'
 $cmakePath = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
 $ctestPath = Join-Path (Split-Path -Parent $cmakePath) 'ctest.exe'
 
@@ -34,10 +34,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Native pipe server test build failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Native lifecycle tests failed.' }
 
 if (-not $TestOnly) {
-    & $cmakePath --build $buildDirectory --config $Configuration --target arcdps_gw2citadel
+    & $cmakePath --build $buildDirectory --config $Configuration --target arcdps_rabbitrun
     if ($LASTEXITCODE -ne 0) { throw 'Native extension build failed.' }
 
-    $dllPath = Join-Path $buildDirectory "$Configuration\arcdps_gw2citadel.dll"
+    $dllPath = Join-Path $buildDirectory "$Configuration\arcdps_rabbitrun.dll"
     $bytes = [System.IO.File]::ReadAllBytes($dllPath)
     $peOffset = [BitConverter]::ToInt32($bytes, 0x3c)
     $machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)

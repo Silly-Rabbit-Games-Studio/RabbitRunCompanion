@@ -10,7 +10,7 @@ call "%vsDir%\VC\Auxiliary\Build\vcvars64.bat" >nul
 if errorlevel 1 exit /b 1
 if not exist "%buildDir%\" mkdir "%buildDir%"
 pushd "%buildDir%" || exit /b 1
-cl /nologo /EHsc /std:c++20 /O2 /MT /LD /I"%WindowsSdkDir%Include\%WindowsSDKVersion%cppwinrt" "%nativeRoot%\src\GW2Citadel.Ocr\CombatChatOcr.cpp" /link /OUT:GW2Citadel.Ocr.dll windowsapp.lib oleaut32.lib
+cl /nologo /EHsc /std:c++20 /O2 /MT /LD /I"%WindowsSdkDir%Include\%WindowsSDKVersion%cppwinrt" "%nativeRoot%\src\RabbitRunCompanion.Ocr\CombatChatOcr.cpp" /link /OUT:RabbitRunCompanion.Ocr.dll windowsapp.lib oleaut32.lib
 set "buildResult=%errorlevel%"
 popd
 exit /b %buildResult%

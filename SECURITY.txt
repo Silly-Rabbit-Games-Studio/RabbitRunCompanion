@@ -1,14 +1,14 @@
-GW2Citadel Security and Distribution Notes
+Rabbit Run Companion Security and Distribution Notes
 
 Official origin and preview status
 ----------------------------------
-Only use https://github.com/gameforgecollective/GW2Citadel over standard HTTPS port 443. The Task 9 Patcher 2 artifact is a testing preview, not a final release. Its locally signed owned manifest is unpublished and contains synthetic compatibility evidence; live release gates remain incomplete.
+Only use https://github.com/Silly-Rabbit-Games-Studio/RabbitRunCompanion over standard HTTPS port 443. The Task 9 Patcher 2 artifact is a testing preview, not a final release. Its locally signed owned manifest is unpublished and contains synthetic compatibility evidence; live release gates remain incomplete.
 
-The preview ZIP contains GW2Citadel's companion and owned arcdps_gw2citadel.dll. It does not contain official d3d11.dll or borrowed arcdps_bridge.dll, arcdps_healing_stats.dll, d3d9_arcdps_table.dll, or arcdps_unofficial_extras.dll. Official arcDPS must be obtained separately from deltaConnected.
+The preview ZIP contains RabbitRunCompanion's companion and owned arcdps_rabbitrun.dll. It does not contain official d3d11.dll or borrowed arcdps_bridge.dll, arcdps_healing_stats.dll, d3d9_arcdps_table.dll, or arcdps_unofficial_extras.dll. Official arcDPS must be obtained separately from deltaConnected.
 
 Manifest trust
 --------------
-Before any owned-file URL, version, SHA-256, size, target, or compatible GW2 build is trusted, Patcher 2 validates a detached ECDSA P-256/SHA-256 signature with trust\patcher2-signing-public.cer and its pinned certificate hash. The private key is not distributed. The manifest permits exactly GW2Citadel.exe and arcdps_gw2citadel.dll as owned assets; d3d11.dll is explicitly separate and always requires user confirmation. It also declares arcdps_healing_stats.dll as optional, legacy-owned, preserved by migration, and not a live source supplied by the owned extension.
+Before any owned-file URL, version, SHA-256, size, target, or compatible GW2 build is trusted, Patcher 2 validates a detached ECDSA P-256/SHA-256 signature with trust\patcher2-signing-public.cer and its pinned certificate hash. The private key is not distributed. The manifest permits exactly RabbitRunCompanion.exe and arcdps_rabbitrun.dll as owned assets; d3d11.dll is explicitly separate and always requires user confirmation. It also declares arcdps_healing_stats.dll as optional, legacy-owned, preserved by migration, and not a live source supplied by the owned extension.
 
 The manifest signature authenticates publisher metadata only. It is separate from Windows Authenticode. The application and ZIP are not Authenticode-signed, so reputation warnings remain possible.
 
@@ -22,11 +22,11 @@ Update and installation boundary
 --------------------------------
 Owned updates require a fixed GitHub release origin, valid manifest signature, exact SHA-256, exact size, exact target, and compatible GW2 build. Network, signature, manifest, hash, size, process, path, or compatibility failure leaves the installation unchanged. Staging is not installation.
 
-No add-on or application file is replaced while Guild Wars 2, GW2Citadel, or a relevant launcher/child process is active. Transactions use a durable write-ahead journal, same-volume atomic moves, recoverable backups, installed-file revalidation, and complete rollback on failure. Changed, unsigned, replayed, injected, downgraded, traversal, junction, and reparse-point inputs fail closed.
+No add-on or application file is replaced while Guild Wars 2, RabbitRunCompanion, or a relevant launcher/child process is active. Transactions use a durable write-ahead journal, same-volume atomic moves, recoverable backups, installed-file revalidation, and complete rollback on failure. Changed, unsigned, replayed, injected, downgraded, traversal, junction, and reparse-point inputs fail closed.
 
 Official arcDPS remains outside owned assets. Its official version/MD5 metadata may detect a change, but MD5 never authorizes installation. A complete download is SHA-256 hashed without execution. Replacement requires published compatibility evidence plus the visible Install verified arcDPS update confirmation bound to the exact pending plan and live app/helper process identities.
 
-Unknown GW2 builds pause combat and journal a safe disable of the installed arcdps_gw2citadel.dll. The helper moves that exact hashed DLL to its same-volume disabled path only after Guild Wars 2, relevant launcher/child processes, and GW2Citadel are closed and executable launch handles are locked. Verified compatibility uses the same journaled boundary to re-enable it. Interrupted moves are recovered from the durable journal. Map, API, MumbleLink, settings, and saved-report features remain available. ArenaNet-owned Gw2-64.exe, Gw2.exe, .dat files, and package files are read-only to GW2Citadel; only the official launcher updates the game.
+Unknown GW2 builds pause combat and journal a safe disable of the installed arcdps_rabbitrun.dll. The helper moves that exact hashed DLL to its same-volume disabled path only after Guild Wars 2, relevant launcher/child processes, and Rabbit Run Companion are closed and executable launch handles are locked. Verified compatibility uses the same journaled boundary to re-enable it. Interrupted moves are recovered from the durable journal. Map, API, MumbleLink, settings, and saved-report features remain available. ArenaNet-owned Gw2-64.exe, Gw2.exe, .dat files, and package files are read-only to RabbitRunCompanion; only the official launcher updates the game.
 
 Migration and rollback
 ----------------------
@@ -38,8 +38,8 @@ Visible Marker Mirror is opt-in and processes a cropped Guild Wars 2 minimap loc
 
 Removal
 -------
-Close the launcher, Guild Wars 2, and GW2Citadel before removal. Delete the extracted preview folder. Delete %LOCALAPPDATA%\GW2Citadel\Updater and disposable %LOCALAPPDATA%\GW2Citadel\marker-cache only if staged assets, recovery backups, and caches should also be removed. Never remove Guild Wars 2 or ArenaNet files as part of GW2Citadel uninstall.
+Close the launcher, Guild Wars 2, and Rabbit Run Companion before removal. Delete the extracted preview folder. Delete %LOCALAPPDATA%\RabbitRunCompanion\Updater and disposable %LOCALAPPDATA%\RabbitRunCompanion\marker-cache only if staged assets, recovery backups, and caches should also be removed. Never remove Guild Wars 2 or ArenaNet files as part of Rabbit Run Companion uninstall.
 
 Risk notice
 -----------
-GW2Citadel is independent and is not affiliated with or endorsed by ArenaNet or NCSOFT. Screen capture, overlays, and third-party add-ons may be affected by future policy or client changes. Players are responsible for current ArenaNet rules and should disable the preview if its use is disallowed.
+Rabbit Run Companion is independent and is not affiliated with or endorsed by ArenaNet or NCSOFT. Screen capture, overlays, and third-party add-ons may be affected by future policy or client changes. Players are responsible for current ArenaNet rules and should disable the preview if its use is disallowed.

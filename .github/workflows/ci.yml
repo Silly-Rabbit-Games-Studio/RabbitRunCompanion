@@ -20,15 +20,15 @@ jobs:
       - name: Plugin native tests (CMake)
         shell: pwsh
         run: |
-          cmake -S src/GW2Citadel.ArcExtension -B $env:RUNNER_TEMP/plugin -A x64
+          cmake -S src/RabbitRunCompanion.ArcExtension -B $env:RUNNER_TEMP/plugin -A x64
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cmake --build $env:RUNNER_TEMP/plugin --config Release
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ctest --test-dir $env:RUNNER_TEMP/plugin -C Release --output-on-failure
       - name: Build
-        run: dotnet build GW2Citadel.sln -c Release -nologo
+        run: dotnet build RabbitRunCompanion.sln -c Release -nologo
       - name: Test
-        run: dotnet test tests/GW2Citadel.Tests/GW2Citadel.Tests.csproj -c Release --no-build --logger "trx;LogFileName=results.trx" --logger "console;verbosity=normal"
+        run: dotnet test tests/RabbitRunCompanion.Tests/RabbitRunCompanion.Tests.csproj -c Release --no-build --logger "trx;LogFileName=results.trx" --logger "console;verbosity=normal"
       - name: Packaging tests (Pester 4 syntax, Windows PowerShell)
         if: always()
         shell: powershell
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: test-copy-win-x64
-          path: ${{ runner.temp }}/package/GW2Citadel-*-win-x64.zip
+          path: ${{ runner.temp }}/package/RabbitRunCompanion-*-win-x64.zip
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()

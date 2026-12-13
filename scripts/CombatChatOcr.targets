@@ -1,23 +1,23 @@
 <Project>
   <PropertyGroup>
     <CombatChatOcrRoot>$(MSBuildThisFileDirectory)..\</CombatChatOcrRoot>
-    <CombatChatOcrDll>$(CombatChatOcrRoot)artifacts\native\GW2Citadel.Ocr.dll</CombatChatOcrDll>
-    <CitadelPluginDll>$(CombatChatOcrRoot)artifacts\native\arcdps_gw2citadel.dll</CitadelPluginDll>
+    <CombatChatOcrDll>$(CombatChatOcrRoot)artifacts\native\RabbitRunCompanion.Ocr.dll</CombatChatOcrDll>
+    <CompanionPluginDll>$(CombatChatOcrRoot)artifacts\native\arcdps_rabbitrun.dll</CompanionPluginDll>
   </PropertyGroup>
   <ItemGroup>
-    <Content Include="$(CombatChatOcrDll)" Link="GW2Citadel.Ocr.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="$(CombatChatOcrDll)" Link="RabbitRunCompanion.Ocr.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- Embedded (not a loose file) so the app download keeps the same file list that
          older versions' auto-updater accepts. The app writes it out when installing. -->
-    <EmbeddedResource Include="$(CitadelPluginDll)" LogicalName="GW2Citadel.Plugin.arcdps_gw2citadel.dll" />
+    <EmbeddedResource Include="$(CompanionPluginDll)" LogicalName="RabbitRunCompanion.Plugin.arcdps_rabbitrun.dll" />
   </ItemGroup>
   <Target Name="BuildCombatChatOcr" BeforeTargets="PrepareForBuild"
-          Inputs="$(CombatChatOcrRoot)src\GW2Citadel.Ocr\CombatChatOcr.cpp;$(MSBuildThisFileDirectory)Build-CombatChatOcr.cmd"
+          Inputs="$(CombatChatOcrRoot)src\RabbitRunCompanion.Ocr\CombatChatOcr.cpp;$(MSBuildThisFileDirectory)Build-CombatChatOcr.cmd"
           Outputs="$(CombatChatOcrDll)" Condition="'$(DesignTimeBuild)' != 'true'">
     <Exec Command="&quot;$(MSBuildThisFileDirectory)Build-CombatChatOcr.cmd&quot;" />
   </Target>
-  <Target Name="BuildCitadelPlugin" BeforeTargets="PrepareForBuild"
-          Inputs="$(CombatChatOcrRoot)src\GW2Citadel.ArcExtension\src\extension.cpp;$(CombatChatOcrRoot)src\GW2Citadel.ArcExtension\src\event_converter.cpp;$(CombatChatOcrRoot)src\GW2Citadel.ArcExtension\src\pipe_server.cpp;$(MSBuildThisFileDirectory)Build-CitadelPlugin.cmd"
-          Outputs="$(CitadelPluginDll)" Condition="'$(DesignTimeBuild)' != 'true'">
-    <Exec Command="&quot;$(MSBuildThisFileDirectory)Build-CitadelPlugin.cmd&quot;" />
+  <Target Name="BuildCompanionPlugin" BeforeTargets="PrepareForBuild"
+          Inputs="$(CombatChatOcrRoot)src\RabbitRunCompanion.ArcExtension\src\extension.cpp;$(CombatChatOcrRoot)src\RabbitRunCompanion.ArcExtension\src\event_converter.cpp;$(CombatChatOcrRoot)src\RabbitRunCompanion.ArcExtension\src\pipe_server.cpp;$(MSBuildThisFileDirectory)Build-CompanionPlugin.cmd"
+          Outputs="$(CompanionPluginDll)" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Command="&quot;$(MSBuildThisFileDirectory)Build-CompanionPlugin.cmd&quot;" />
   </Target>
 </Project>

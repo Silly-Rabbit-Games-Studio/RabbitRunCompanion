@@ -1,4 +1,4 @@
-# GW2Citadel preview.9 in-game checklist
+# Rabbit Run Companion preview.9 in-game checklist
 
 Automated verification: 42 tests pass on Windows .NET 9.
 
@@ -13,7 +13,7 @@ Manual checks still required:
 - [ ] Normal Guild Wars 2 shutdown without an ArcDPS crash report
 - [ ] All six statistics tabs open in order: Combat, Healing, Boons, NPCs, Siege, Real Time
 - [ ] Column Detail slider switches Essential, Standard, and Detailed columns
-- [ ] Column Detail selection survives closing and reopening GW2Citadel
+- [ ] Column Detail selection survives closing and reopening RabbitRunCompanion
 - [ ] Reset Encounter clears all five encounter tables but leaves Real Time history
 - [ ] Clear Real Time Feed clears diagnostics without resetting encounter totals
 - [ ] Bridge disconnect/restart reconnects once without duplicate or replayed rows
