@@ -100,7 +100,9 @@ public static class CredentialStore
 
 	public static void Clear()
 	{
-		CredDelete("RabbitRunCompanion/ArenaNetApiKey", 1u, 0u);
+		CredDelete(Target, 1u, 0u);
+		// Also remove the copy saved under the app's old name, or Load() would bring the key back.
+		CredDelete(LegacyTarget, 1u, 0u);
 	}
 
 	[DllImport("advapi32.dll", CharSet = CharSet.Unicode, EntryPoint = "CredWriteW", SetLastError = true)]
