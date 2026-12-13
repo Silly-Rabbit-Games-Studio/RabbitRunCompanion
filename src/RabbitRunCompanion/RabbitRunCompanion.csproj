@@ -7,8 +7,8 @@
     <TargetFramework>net9.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ApplicationIcon>..\..\assets\rabbitrun-logo.ico</ApplicationIcon>
-	<Version>0.0.0.1</Version>
-	<AssemblyVersion>0.0.0.1</AssemblyVersion>
+	<Version>0.0.0.2</Version>
+	<AssemblyVersion>0.0.0.2</AssemblyVersion>
 	<FileVersion>$(Version)</FileVersion>
 	<InformationalVersion>$(Version)</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>False</IncludeSourceRevisionInInformationalVersion>
