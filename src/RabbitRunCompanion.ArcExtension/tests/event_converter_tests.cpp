@@ -254,12 +254,47 @@ bool LocalHealingReceivedFromASquadmateIsConverted() {
         heal->source.event_agent == 3003 && heal->target.event_agent == 1001;
 }
 
-bool LocalHealingIgnoresDamageBarrierOthersAndNonStrikes() {
+bool LocalBarrierBecomesBarrierEvents() {
+    const ag self = Actor(1001, "Me", 3, 0, 1, true);
+    const ag ally = Actor(2002, "Ally", 2, 0, 1);
+    cbtevent barrier = Combat(1001, 2002, 5503, 1800);
+    barrier.is_shields = 1;
+    const auto converted = ConvertLocalHealing(barrier, &self, &ally, "Mender's Rebuke");
+    return converted.has_value() && converted->kind == ConvertedEventKind::Barrier &&
+        converted->amount == 1800 && converted->state_change == 0;
+}
+
+bool LocalHealingFromThePlayersPetsIsConverted() {
+    const ag pet = Actor(4004, "Juvenile Bear", 0, 0, 1);
+    const ag ally = Actor(2002, "Ally", 2, 0, 1);
+    cbtevent heal = Combat(4004, 2002, 12345, 700);
+    heal.src_master_instid = 77;
+    const auto withSelf = ConvertLocalHealing(heal, &pet, &ally, "Heal", 1, 77);
+    const auto unknownSelf = ConvertLocalHealing(heal, &pet, &ally, "Heal", 1, 0);
+    return withSelf.has_value() && withSelf->kind == ConvertedEventKind::Healing &&
+        withSelf->amount == 700 && withSelf->source.master_instance == 77 &&
+        !unknownSelf.has_value();
+}
+
+bool LocalHealingOnADownedPlayerIsFlagged() {
+    const ag self = Actor(1001, "Me", 3, 0, 1, true);
+    const ag ally = Actor(2002, "Ally", 2, 0, 1);
+    cbtevent downed = Combat(1001, 2002, 718, 0);
+    downed.buff = 1;
+    downed.buff_dmg = 450;
+    downed.is_offcycle = 1;
+    cbtevent normal = downed;
+    normal.is_offcycle = 0;
+    const auto a = ConvertLocalHealing(downed, &self, &ally, "Regeneration");
+    const auto b = ConvertLocalHealing(normal, &self, &ally, "Regeneration");
+    return a.has_value() && a->state_change == kLocalHealTargetDowned &&
+        b.has_value() && b->state_change == 0;
+}
+
+bool LocalHealingIgnoresDamageOthersAndNonStrikes() {
     const ag self = Actor(1001, "Me", 3, 0, 1, true);
     const ag other = Actor(3003, "Someone else", 2, 0, 1);
     cbtevent damage = Combat(1001, 2002, 5503, -900);
-    cbtevent barrier = Combat(1001, 2002, 5503, 900);
-    barrier.is_shields = 1;
     const ag ally = Actor(2002, "Ally", 2, 0, 1);
     cbtevent betweenOthers = Combat(3003, 2002, 5503, 900);
     cbtevent blocked = Combat(1001, 2002, 5503, 900);
@@ -267,7 +302,6 @@ bool LocalHealingIgnoresDamageBarrierOthersAndNonStrikes() {
     cbtevent removal = Combat(1001, 2002, 5503, 900);
     removal.is_buffremove = 1;
     return !ConvertLocalHealing(damage, &self, nullptr, "x").has_value() &&
-        !ConvertLocalHealing(barrier, &self, nullptr, "x").has_value() &&
         !ConvertLocalHealing(betweenOthers, &other, &ally, "x").has_value() &&
         !ConvertLocalHealing(betweenOthers, &other, nullptr, "x").has_value() &&
         !ConvertLocalHealing(blocked, &self, nullptr, "x").has_value() &&
@@ -282,8 +316,14 @@ int main() {
         return Fail("Local-callback healing by the player must become Healing events.");
     if (!LocalHealingReceivedFromASquadmateIsConverted())
         return Fail("Heals the player receives from squadmates must become Healing events.");
-    if (!LocalHealingIgnoresDamageBarrierOthersAndNonStrikes())
-        return Fail("Local healing conversion must ignore damage, barrier, heals between other players and non-strike results.");
+    if (!LocalHealingIgnoresDamageOthersAndNonStrikes())
+        return Fail("Local healing conversion must ignore damage, heals between other players and non-strike results.");
+    if (!LocalBarrierBecomesBarrierEvents())
+        return Fail("Barrier the player gives must become Barrier events.");
+    if (!LocalHealingFromThePlayersPetsIsConverted())
+        return Fail("Heals from the player's pets and summons must count once the player's instance is known.");
+    if (!LocalHealingOnADownedPlayerIsFlagged())
+        return Fail("Healing on a downed player must carry the downed flag.");
     if (!NegativeAmountsRemainUnsupported())
         return Fail("Negative callback amounts must remain unsupported rather than inferred as healing.");
     if (!PreservesBoonRecipientAndDuration())

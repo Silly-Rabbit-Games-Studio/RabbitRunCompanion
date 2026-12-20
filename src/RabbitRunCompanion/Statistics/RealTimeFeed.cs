@@ -67,6 +67,7 @@ public sealed class RealTimeFeed
         {
             NormalizedEventKind.Damage => Loc.F("{0} damage", record.Amount.ToString("N0", CultureInfo.InvariantCulture)),
             NormalizedEventKind.Healing => Loc.F("{0} healing", record.Amount.ToString("N0", CultureInfo.InvariantCulture)),
+            NormalizedEventKind.Barrier => Loc.F("{0} barrier", record.Amount.ToString("N0", CultureInfo.InvariantCulture)),
             NormalizedEventKind.Boon => Loc.F("{0}: {1} ms", record.SkillName, record.DurationMilliseconds.ToString("N0", CultureInfo.InvariantCulture)),
             NormalizedEventKind.Agent => Loc.F("Observed {0}", actor),
             NormalizedEventKind.GroupJoin => Loc.F("{0} joined", actor),

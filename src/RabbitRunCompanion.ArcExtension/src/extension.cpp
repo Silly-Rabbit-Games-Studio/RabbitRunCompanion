@@ -179,7 +179,16 @@ bool CompanionEventSink::AcceptLocalHealing(
     }
     // Local-callback ids are not part of the area callback's ordered sequence,
     // so healing is queued directly (callback id 0) without reordering.
-    auto converted = ConvertLocalHealing(event, source, target, skill_name, callback_revision);
+    // Remember the local player's instance id so heals from their pets and summons count too.
+    if (event.is_statechange == CBTS_COMBAT) {
+        if (source != nullptr && source->self != 0 && event.src_instid != 0)
+            local_self_instance_.store(event.src_instid, std::memory_order_relaxed);
+        else if (target != nullptr && target->self != 0 && event.dst_instid != 0)
+            local_self_instance_.store(event.dst_instid, std::memory_order_relaxed);
+    }
+    auto converted = ConvertLocalHealing(
+        event, source, target, skill_name, callback_revision,
+        local_self_instance_.load(std::memory_order_relaxed));
     return AcceptOrdered(std::move(converted), 0);
 }
 

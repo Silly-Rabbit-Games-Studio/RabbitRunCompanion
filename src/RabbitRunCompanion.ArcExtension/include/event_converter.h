@@ -22,9 +22,15 @@ enum class ConvertedEventKind : std::uint8_t {
     Damage,
     Boon,
     Context,
-    // Outgoing healing by the local player, from arcDPS's local combat callback.
+    // Healing that involves the local player, from arcDPS's local combat callback.
     Healing,
+    // Barrier that involves the local player, from arcDPS's local combat callback.
+    Barrier,
 };
+
+// On Healing/Barrier events, state_change carries this flag when the healed
+// player was downed (healing toward a revive).
+inline constexpr std::uint8_t kLocalHealTargetDowned = 1;
 
 enum class ContextKind : std::uint8_t {
     None,
@@ -82,14 +88,16 @@ std::optional<ConvertedEvent> Convert(
 
 // Converts an event from arcDPS's *local* combat callback (combat_local).
 // In that stream a positive value (direct) or buff_dmg (over time) on a strike
-// or buff event is healing done; damage is negative. Only healing that the local
-// player (source->self) caused is returned; barrier and damage are ignored.
+// or buff event is healing done; damage is negative; is_shields marks barrier.
+// Only heals and barrier given or received by the local player (or given by their
+// pets and summons, matched through self_instance) are returned; damage is ignored.
 std::optional<ConvertedEvent> ConvertLocalHealing(
     const cbtevent& event,
     const ag* source,
     const ag* target,
     const char* skill_name,
-    std::uint64_t callback_revision = 1) noexcept;
+    std::uint64_t callback_revision = 1,
+    std::uint16_t self_instance = 0) noexcept;
 
 std::optional<ConvertedEvent> ConvertAgent(
     const ag* source,

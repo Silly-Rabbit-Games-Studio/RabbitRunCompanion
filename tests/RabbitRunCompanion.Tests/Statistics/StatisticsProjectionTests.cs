@@ -11,7 +11,7 @@ public sealed class StatisticsProjectionTests
         var snapshot = new EncounterSnapshot(
             Array.Empty<ActorIdentity>(),
             new[] { new CombatStat(1, "Semimira", "Ranger", "Veteran Wolf", 1840, 920) },
-            new[] { new HealingStat(1, "Semimira", "Ally", "Ranger", "Water Spirit", 900, 450, 0) },
+            new[] { new HealingStat(1, "Semimira", "Ally", "Ranger", "Water Spirit", 900, 450, 300, 150, 0) },
             Array.Empty<BoonStat>(),
             Array.Empty<NpcStat>(),
             Array.Empty<NpcStat>(),
@@ -31,6 +31,36 @@ public sealed class StatisticsProjectionTests
         Assert.Equal("Ally", healing.Target);
         Assert.Equal("Water Spirit", healing.Skill);
         Assert.Equal(450, healing.Hps);
+        Assert.Equal(300, healing.Barrier);
+        Assert.Equal(150, healing.Bps);
+    }
+
+    [Fact]
+    public void DetailedHealingListsEachHealedPlayerUnderTheirHealer()
+    {
+        var snapshot = new EncounterSnapshot(
+            Array.Empty<ActorIdentity>(),
+            Array.Empty<CombatStat>(),
+            new[] { new HealingStat(1, "Semimira", "Ally", "Ranger", "Water Spirit", 900, 450, 0, 0, 100) },
+            Array.Empty<BoonStat>(),
+            Array.Empty<NpcStat>(),
+            Array.Empty<NpcStat>(),
+            null,
+            null,
+            TimeSpan.FromSeconds(2))
+        {
+            HealingTargets = new[]
+            {
+                new HealingTargetStat(1, "Ally", 600, 300, 0, 0, 100),
+                new HealingTargetStat(1, "Semimira", 300, 150, 0, 0, 0),
+                new HealingTargetStat(2, "Someone else's", 50, 25, 0, 0, 0)
+            }
+        };
+
+        Assert.Single(StatisticsProjection.Healing(snapshot));
+        var rows = StatisticsProjection.Healing(snapshot, showTargets: true);
+        Assert.Equal(new[] { "Semimira", "   ↳ Ally", "   ↳ Semimira" }, rows.Select(x => x.Player));
+        Assert.Equal(100, rows[1].DownedHealing);
     }
 
     [Fact]

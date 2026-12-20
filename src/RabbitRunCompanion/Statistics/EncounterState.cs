@@ -26,7 +26,9 @@ public sealed class EncounterState
     private readonly Dictionary<ulong, ActorIdentity> _identities = new();
     private readonly Dictionary<ushort, ulong> _instances = new();
     private readonly Dictionary<ulong, (long Amount, string Target)> _damage = new();
-    private readonly Dictionary<(ulong Healer, ulong Target), (long Amount, string Skill)> _healing = new();
+    // Healing and barrier per healer and healed player, plus each healer's skills (for the top skill).
+    private readonly Dictionary<(ulong Healer, ulong Target), HealingTotals> _healing = new();
+    private readonly Dictionary<(ulong Healer, string Skill), long> _healingSkills = new();
     private readonly Dictionary<(ulong Agent, string Boon), long> _boons = new();
     // Boons up right now: per character and boon, when each stack runs out.
     // Might and Stability stack in intensity (parallel stacks); the others queue their duration.
@@ -73,6 +75,7 @@ public sealed class EncounterState
                 Touch(record);
                 break;
             case NormalizedEventKind.Healing when record.Amount > 0:
+            case NormalizedEventKind.Barrier when record.Amount > 0:
                 AddHealing(record);
                 Touch(record);
                 break;
@@ -98,6 +101,7 @@ public sealed class EncounterState
         _instances.Clear();
         _damage.Clear();
         _healing.Clear();
+        _healingSkills.Clear();
         _boons.Clear();
         _liveBoons.Clear();
         _npcDamage.Clear();
@@ -134,23 +138,53 @@ public sealed class EncounterState
             })
             .OrderByDescending(x => x.Damage)
             .ToArray();
-        var healing = _healing
-            .Where(pair => pair.Key.Healer == 0 || IsInYourSquad(DamageOwner(pair.Key.Healer)))
-            .Select(pair =>
+        // HEALING works like ARC DAMAGE: one row per healer (pets' and summons' heals go to their owner),
+        // with healing, barrier and healing on downed players. Healer 0 = an older add-on that only
+        // reports the local player's own heals.
+        var healingPairs = _healing
+            .Select(pair => (Healer: pair.Key.Healer == 0 ? 0 : DamageOwner(pair.Key.Healer), pair.Key.Target, Totals: pair.Value))
+            .Where(x => x.Healer == 0 || IsInYourSquad(x.Healer))
+            .GroupBy(x => (x.Healer, x.Target))
+            .Select(group => (group.Key.Healer, group.Key.Target, Totals: group.Aggregate(HealingTotals.Empty, (sum, x) => sum + x.Totals)))
+            .ToArray();
+        var healing = healingPairs
+            .GroupBy(x => x.Healer)
+            .Select(group =>
             {
-                // Healer 0 = an older add-on that only reports the local player's own heals.
-                ActorIdentity healer = Identity(pair.Key.Healer);
+                ActorIdentity healer = Identity(group.Key);
+                HealingTotals totals = group.Aggregate(HealingTotals.Empty, (sum, x) => sum + x.Totals);
+                ulong topTarget = group.OrderByDescending(x => x.Totals.Healing + x.Totals.Barrier).First().Target;
+                string skill = _healingSkills
+                    .Where(pair => (pair.Key.Healer == 0 ? 0 : DamageOwner(pair.Key.Healer)) == group.Key)
+                    .GroupBy(pair => pair.Key.Skill)
+                    .Select(skills => (Skill: skills.Key, Amount: skills.Sum(x => x.Value)))
+                    .OrderByDescending(x => x.Amount)
+                    .Select(x => x.Skill)
+                    .FirstOrDefault() ?? Loc.T("Healing effect");
                 return new HealingStat(
-                    pair.Key.Healer,
-                    pair.Key.Healer == 0 ? Loc.T("You") : healer.DisplayName,
-                    Identity(pair.Key.Target).DisplayName,
-                    pair.Key.Healer == 0 ? string.Empty : ProfessionFor(pair.Key.Healer, healer),
-                    pair.Value.Skill,
-                    pair.Value.Amount,
-                    pair.Value.Amount / seconds,
-                    0);
+                    group.Key,
+                    group.Key == 0 ? Loc.T("You") : healer.DisplayName,
+                    Identity(topTarget).DisplayName,
+                    group.Key == 0 ? string.Empty : healer.Profession,
+                    skill,
+                    totals.Healing,
+                    totals.Healing / seconds,
+                    totals.Barrier,
+                    totals.Barrier / seconds,
+                    totals.Downed);
             })
-            .OrderByDescending(x => x.Healing)
+            .OrderByDescending(x => x.Healing + x.Barrier)
+            .ToArray();
+        var healingTargets = healingPairs
+            .Select(x => new HealingTargetStat(
+                x.Healer,
+                Identity(x.Target).DisplayName,
+                x.Totals.Healing,
+                x.Totals.Healing / seconds,
+                x.Totals.Barrier,
+                x.Totals.Barrier / seconds,
+                x.Totals.Downed))
+            .OrderByDescending(x => x.Healing + x.Barrier)
             .ToArray();
         var boonAgents = _boons.Keys.Select(x => x.Agent).Distinct().Where(IsInYourSquad).ToArray();
         var boons = boonAgents.Select(id =>
@@ -186,6 +220,7 @@ public sealed class EncounterState
             RealTime = _realTime.Snapshot(),
             ActiveBoons = ActiveBoonsAt(DateTimeOffset.UtcNow),
             LiveBoons = LiveBoonsAt(DateTimeOffset.UtcNow),
+            HealingTargets = healingTargets,
             SummonCombat = _damage
                 .Where(pair => DamageOwner(pair.Key) != pair.Key && IsListedOnDamageMeter(DamageOwner(pair.Key)))
                 .Select(pair =>
@@ -225,11 +260,26 @@ public sealed class EncounterState
         ulong target = record.Target?.Id ?? record.Actor?.Id ?? 0;
         if (target == 0)
             return;
-        var key = (record.Actor?.Id ?? 0, target);
-        var previous = _healing.GetValueOrDefault(key);
-        _healing[key] = (
-            previous.Amount + record.Amount,
-            string.IsNullOrWhiteSpace(record.SkillName) ? previous.Skill ?? Loc.T("Healing effect") : record.SkillName);
+        ulong healer = record.Actor?.Id ?? 0;
+        bool barrier = record.Kind == NormalizedEventKind.Barrier;
+        bool downed = !barrier && record.StateChange == HealTargetDowned;
+        var key = (healer, target);
+        _healing[key] = _healing.GetValueOrDefault(key, HealingTotals.Empty) + new HealingTotals(
+            barrier ? 0 : record.Amount,
+            barrier ? record.Amount : 0,
+            downed ? record.Amount : 0);
+        string skill = string.IsNullOrWhiteSpace(record.SkillName) ? Loc.T("Healing effect") : record.SkillName;
+        _healingSkills[(healer, skill)] = _healingSkills.GetValueOrDefault((healer, skill)) + record.Amount;
+    }
+
+    // Set by the plugin on heals that land on a downed player.
+    public const byte HealTargetDowned = 1;
+
+    private readonly record struct HealingTotals(long Healing, long Barrier, long Downed)
+    {
+        public static HealingTotals Empty => new(0, 0, 0);
+        public static HealingTotals operator +(HealingTotals a, HealingTotals b) =>
+            new(a.Healing + b.Healing, a.Barrier + b.Barrier, a.Downed + b.Downed);
     }
 
     private void AddBoon(NormalizedCombatEvent record)
