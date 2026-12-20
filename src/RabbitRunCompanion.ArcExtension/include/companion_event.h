@@ -101,6 +101,7 @@ private:
 
     std::array<CompanionEvent, kCapacity> queue_{};
     std::atomic<bool> running_{false};
+    std::atomic<std::uint16_t> local_self_instance_{0};
     std::atomic_flag producer_lock_ = ATOMIC_FLAG_INIT;
     std::atomic<std::uint64_t> callback_state_{kCallbacksClosed};
     std::atomic<std::size_t> pending_{0};

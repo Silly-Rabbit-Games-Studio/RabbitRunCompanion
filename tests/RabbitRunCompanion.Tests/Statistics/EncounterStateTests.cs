@@ -52,6 +52,39 @@ public sealed class EncounterStateTests
     }
 
     [Fact]
+    public void HealingTabHasOneRowPerHealerWithBarrierDownedHealingAndTargets()
+    {
+        var state = new EncounterState();
+        var me = Actor(10, "Semimira", profession: 4, team: 1, self: true, instance: 7);
+        var ally = Actor(11, "Ally", profession: 2, team: 1, instance: 8);
+        var other = Actor(12, "Brightwing", profession: 1, team: 1, instance: 9);
+        var myPet = Actor(30, "Juvenile Bear", master: 7);
+        state.Apply(Event(NormalizedEventKind.Agent, 0, me));
+        state.Apply(Event(NormalizedEventKind.Agent, 0, ally));
+        state.Apply(Event(NormalizedEventKind.Agent, 0, other));
+        state.Apply(Event(NormalizedEventKind.Agent, 0, myPet));
+        state.Apply(Event(NormalizedEventKind.Healing, 1_000, me, ally, amount: 300, skillName: "Healing Spring"));
+        state.Apply(Event(NormalizedEventKind.Healing, 2_000, me, other, amount: 100, skillName: "Regeneration")
+            with { StateChange = EncounterState.HealTargetDowned });
+        state.Apply(Event(NormalizedEventKind.Barrier, 3_000, me, ally, amount: 500, skillName: "Mender's Rebuke"));
+        state.Apply(Event(NormalizedEventKind.Healing, 3_000, myPet, ally, amount: 50, skillName: "Pet heal"));
+
+        var snapshot = state.CreateSnapshot();
+        var row = Assert.Single(snapshot.Healing);
+        Assert.Equal("Semimira", row.Player);
+        Assert.Equal(450, row.Healing);
+        Assert.Equal(500, row.Barrier);
+        Assert.Equal(100, row.DownedHealing);
+        Assert.Equal("Ally", row.Target);
+        Assert.Equal("Mender's Rebuke", row.Skill); // top skill counts healing and barrier together
+        Assert.Equal(225, row.Hps);
+        Assert.Equal(250, row.Bps);
+        Assert.Equal(2, snapshot.HealingTargets.Count);
+        Assert.Contains(snapshot.HealingTargets, x => x.Target == "Ally" && x.Healing == 350 && x.Barrier == 500);
+        Assert.Contains(snapshot.HealingTargets, x => x.Target == "Brightwing" && x.DownedHealing == 100);
+    }
+
+    [Fact]
     public void ResetClearsEveryEncounterTableTogether()
     {
         var state = new EncounterState();

@@ -169,15 +169,17 @@ std::optional<ConvertedEvent> ConvertLocalHealing(
     const ag* source,
     const ag* target,
     const char* skill_name,
-    std::uint64_t callback_revision) noexcept {
+    std::uint64_t callback_revision,
+    std::uint16_t self_instance) noexcept {
     if (callback_revision != 1) return std::nullopt;
     if (event.is_statechange != CBTS_COMBAT || event.is_activation != 0 || event.is_buffremove != 0) return std::nullopt;
-    if (event.is_shields != 0) return std::nullopt;
-    // Only heals that involve the local player: ones they give, and ones they receive.
+    // Only heals that involve the local player: ones they (or their pets) give, and ones they receive.
     // arcDPS does not report heals between two other players.
     if (source == nullptr) return std::nullopt;
-    const bool by_me = source->self != 0;
-    const bool on_me = target != nullptr && target->self != 0;
+    const bool by_me = source->self != 0 ||
+        (self_instance != 0 && (event.src_instid == self_instance || event.src_master_instid == self_instance));
+    const bool on_me = (target != nullptr && target->self != 0) ||
+        (self_instance != 0 && event.dst_instid == self_instance);
     if (!by_me && !on_me) return std::nullopt;
 
     std::int64_t healed = 0;
@@ -191,8 +193,10 @@ std::optional<ConvertedEvent> ConvertLocalHealing(
     }
 
     ConvertedEvent result = MakeBase(event, source, target, skill_name, 0, callback_revision);
-    result.kind = ConvertedEventKind::Healing;
+    result.kind = event.is_shields != 0 ? ConvertedEventKind::Barrier : ConvertedEventKind::Healing;
     result.amount = healed;
+    // Heal-over-time on a downed player is reported with is_offcycle == 1 (helps them get back up).
+    result.state_change = event.buff != 0 && event.is_offcycle == 1 ? kLocalHealTargetDowned : 0;
     return result;
 }
 

@@ -22,9 +22,22 @@ public static class StatisticsProjection
         return rows;
     }
 
-    public static IReadOnlyList<HealingRow> Healing(EncounterSnapshot snapshot) =>
-        snapshot.Healing.Select(x => new HealingRow(
-            x.Player, x.Target, x.Profession, x.Skill, Clamp(x.Healing), x.Hps, x.Revives)).ToArray();
+    // One row per healer. With showTargets (the Detailed column setting) each player they healed
+    // is listed under them, like the pet breakdown on ARC DAMAGE.
+    public static IReadOnlyList<HealingRow> Healing(EncounterSnapshot snapshot, bool showTargets = false)
+    {
+        var rows = new List<HealingRow>();
+        foreach (HealingStat x in snapshot.Healing)
+        {
+            rows.Add(new HealingRow(x.Player, x.Target, x.Profession, x.Skill,
+                Clamp(x.Healing), x.Hps, Clamp(x.Barrier), x.Bps, Clamp(x.DownedHealing)));
+            if (!showTargets) continue;
+            foreach (HealingTargetStat t in snapshot.HealingTargets.Where(t => t.HealerId == x.AgentId))
+                rows.Add(new HealingRow("   ↳ " + t.Target, t.Target, string.Empty, string.Empty,
+                    Clamp(t.Healing), t.Hps, Clamp(t.Barrier), t.Bps, Clamp(t.DownedHealing)));
+        }
+        return rows;
+    }
 
     // BOONS tab: one row per character with a boon up right now; the row goes when their boons do.
     public static IReadOnlyList<BoonRow> LiveBoons(EncounterSnapshot snapshot) =>

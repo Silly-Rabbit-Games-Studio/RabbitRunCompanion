@@ -68,9 +68,11 @@ public sealed class StatisticsWindow : Window
             (Loc.T("Player"), "Player"), (Loc.T("Profession"), "Profession"), (Loc.T("Target"), "Target"),
             (Loc.T("Damage"), "Damage"), (Loc.T("DPS"), "Dps")));
         _tabs.Items.Add(MakeTab(StatisticsTab.Healing, Loc.T("HEALING"), Healing,
-            (Loc.T("Healer"), "Player"), (Loc.T("Healed"), "Target"), (Loc.T("Profession"), "Profession"),
-            (Loc.T("Healing skill/effect"), "Skill"), (Loc.T("Healing"), "Healing"),
-            (Loc.T("HPS"), "Hps"), (Loc.T("Revives"), "Revives")));
+            (Loc.T("Healer"), "Player"), (Loc.T("Profession"), "Profession"),
+            (Loc.T("Healing"), "Healing"), (Loc.T("HPS"), "Hps"),
+            (Loc.T("Barrier"), "Barrier"), (Loc.T("BPS"), "Bps"),
+            (Loc.T("Downed healing"), "DownedHealing"), (Loc.T("Healed most"), "Target"),
+            (Loc.T("Top skill/effect"), "Skill")));
         _tabs.Items.Add(MakeTab(StatisticsTab.Boons, Loc.T("BOONS"), Boons,
             (Loc.T("Player"), "Player"), (Loc.T("Profession"), "Profession"),
             // Live: seconds left for each boon, stacks for Might and Stability.
@@ -207,7 +209,7 @@ public sealed class StatisticsWindow : Window
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         Replace(Combat, _combatModule.Render(snapshot, showSummons: ColumnDetail == ColumnDetailLevel.Detailed));
-        Replace(Healing, _healingModule.Render(snapshot));
+        Replace(Healing, _healingModule.Render(snapshot, showTargets: ColumnDetail == ColumnDetailLevel.Detailed));
         Replace(Boons, _boonModule.Render(snapshot));
         Replace(BoonUptime, StatisticsProjection.Boons(snapshot.Encounter));
         _activeBoons = snapshot.Encounter.ActiveBoons;
@@ -265,8 +267,8 @@ public sealed class StatisticsWindow : Window
         foreach ((string header, string property) in columns)
         {
             var binding = new Binding(property);
-            if (property is "Damage" or "DamageTaken" or "Healing") binding.StringFormat = "N0";
-            else if (property is "Dps" or "Hps" or "Quickness" or "Alacrity" or "Might" or
+            if (property is "Damage" or "DamageTaken" or "Healing" or "Barrier" or "DownedHealing") binding.StringFormat = "N0";
+            else if (property is "Dps" or "Hps" or "Bps" or "Quickness" or "Alacrity" or "Might" or
                      "Protection" or "Fury" or "Regeneration" or "Resolution" or "Vigor" or
                      "Stability" or "Aegis" or "Swiftness" or "Resistance") binding.StringFormat = "N1";
             grid.Columns.Add(new DataGridTextColumn

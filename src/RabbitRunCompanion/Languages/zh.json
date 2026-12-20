@@ -473,5 +473,11 @@
   "GW2Efficiency inside Rabbit Run Companion": "Rabbit Run Companion 内的 GW2Efficiency",
   "Third-party tools are used at the account owner's risk. ArenaNet does not approve or endorse Rabbit Run Companion.": "使用第三方工具的风险由账号所有者自行承担。ArenaNet 不认可也不支持 Rabbit Run Companion。",
   "GW2EFFICIENCY": "GW2EFFICIENCY",
-  "HELP & GUIDES": "帮助与指南"
+  "HELP & GUIDES": "帮助与指南",
+  "Barrier": "屏障",
+  "BPS": "每秒屏障",
+  "Downed healing": "倒地治疗",
+  "Healed most": "治疗最多",
+  "Top skill/effect": "主要技能/效果",
+  "{0} barrier": "{0} 屏障"
 }

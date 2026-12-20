@@ -1,3 +1,9 @@
+RabbitRunCompanion 0.0.0.3
+- HEALING tab upgrade: one row per healer (pets' and summons' heals count for their owner) with Healing, HPS, Barrier, BPS, healing on downed players, who they healed most and their top healing skill.
+- Barrier is now counted (it was skipped before), and heals from your own pets and summons are picked up.
+- Detailed columns list each healed player under their healer.
+- As before, arcDPS only sees heals you give or receive; heals between two other players are not visible yet.
+
 RabbitRunCompanion 0.0.0.2
 - Languages: English, Deutsch, Français, Español and 中文. The app follows the PC's Windows language; choose another under MORE > TOOLS > LANGUAGE.
 

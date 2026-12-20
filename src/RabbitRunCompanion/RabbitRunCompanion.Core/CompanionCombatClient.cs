@@ -397,6 +397,7 @@ public sealed class CompanionCombatClient : IAsyncDisposable
                 2 => NormalizedEventKind.Boon,
                 3 => NormalizedEventKind.Context,
                 4 => NormalizedEventKind.Healing,
+                5 => NormalizedEventKind.Barrier,
                 _ => NormalizedEventKind.ParseError
             };
         if (kind == NormalizedEventKind.ParseError) return false;

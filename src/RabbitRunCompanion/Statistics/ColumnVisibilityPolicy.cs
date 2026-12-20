@@ -11,7 +11,7 @@ public static class ColumnVisibilityPolicy
         new Dictionary<StatisticsTab, HashSet<string>>
         {
             [StatisticsTab.Combat] = Set("Player", "Profession", "Damage", "Dps"),
-            [StatisticsTab.Healing] = Set("Player", "Healing", "Hps"),
+            [StatisticsTab.Healing] = Set("Player", "Healing", "Hps", "Barrier"),
             [StatisticsTab.Boons] = AllBoons,
             [StatisticsTab.BoonUptime] = AllBoons,
             [StatisticsTab.Npcs] = Set("Npc", "Type", "DamageTaken"),
@@ -23,7 +23,7 @@ public static class ColumnVisibilityPolicy
         new Dictionary<StatisticsTab, HashSet<string>>
         {
             [StatisticsTab.Combat] = Set("Player", "Profession", "Target", "Damage", "Dps"),
-            [StatisticsTab.Healing] = Set("Player", "Target", "Profession", "Healing", "Hps"),
+            [StatisticsTab.Healing] = Set("Player", "Profession", "Healing", "Hps", "Barrier", "Bps", "Target"),
             [StatisticsTab.Boons] = AllBoons,
             [StatisticsTab.BoonUptime] = AllBoons,
             [StatisticsTab.Npcs] = Set("Npc", "Target", "Type", "DamageTaken"),

@@ -12,6 +12,6 @@ public sealed class HealingModule : IOverlayModule
 
 	public bool IsEnabled { get; set; } = true;
 
-	public IReadOnlyList<HealingRow> Render(OwnedStatisticsSnapshot snapshot) =>
-		StatisticsProjection.Healing(snapshot.Encounter);
+	public IReadOnlyList<HealingRow> Render(OwnedStatisticsSnapshot snapshot, bool showTargets = false) =>
+		StatisticsProjection.Healing(snapshot.Encounter, showTargets);
 }

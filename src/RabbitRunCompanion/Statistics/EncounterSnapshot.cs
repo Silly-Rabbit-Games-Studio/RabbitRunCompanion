@@ -6,8 +6,14 @@ namespace RabbitRunCompanion.Statistics;
 public sealed record CombatStat(
     ulong AgentId, string Player, string Profession, string Target, long Damage, double Dps);
 
+// One row per healer. Target and Skill are who they healed most and their biggest healing skill.
 public sealed record HealingStat(
-    ulong AgentId, string Player, string Target, string Profession, string Skill, long Healing, double Hps, int Revives);
+    ulong AgentId, string Player, string Target, string Profession, string Skill,
+    long Healing, double Hps, long Barrier, double Bps, long DownedHealing);
+
+// How much one healer healed one player, for the Detailed breakdown under each healer.
+public sealed record HealingTargetStat(
+    ulong HealerId, string Target, long Healing, double Hps, long Barrier, double Bps, long DownedHealing);
 
 public sealed record BoonStat(
     ulong AgentId, string Player, string Profession,
@@ -38,4 +44,5 @@ public sealed record EncounterSnapshot(
     public IReadOnlyList<LiveBoonStat> LiveBoons { get; init; } = Array.Empty<LiveBoonStat>();
     // Each pet's/summon's own damage (already included in its owner's Combat row), for the Detailed view.
     public IReadOnlyList<SummonCombatStat> SummonCombat { get; init; } = Array.Empty<SummonCombatStat>();
+    public IReadOnlyList<HealingTargetStat> HealingTargets { get; init; } = Array.Empty<HealingTargetStat>();
 }

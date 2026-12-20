@@ -14,7 +14,8 @@ public enum NormalizedEventKind
     Boon,
     Context,
     ParseError,
-    Reset
+    Reset,
+    Barrier
 }
 
 public sealed record NormalizedActor(
