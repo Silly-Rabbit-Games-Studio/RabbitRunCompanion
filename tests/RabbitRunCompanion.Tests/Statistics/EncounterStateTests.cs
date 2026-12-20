@@ -76,7 +76,7 @@ public sealed class EncounterStateTests
         Assert.Equal(500, row.Barrier);
         Assert.Equal(100, row.DownedHealing);
         Assert.Equal("Ally", row.Target);
-        Assert.Equal("Healing Spring", row.Skill);
+        Assert.Equal("Mender's Rebuke", row.Skill); // top skill counts healing and barrier together
         Assert.Equal(225, row.Hps);
         Assert.Equal(250, row.Bps);
         Assert.Equal(2, snapshot.HealingTargets.Count);
